@@ -17,7 +17,7 @@ import sys
 import tempfile
 
 SERVER_NAME = "doctor-mcp"
-SERVER_VERSION = "1.0.0"
+SERVER_VERSION = "1.1.0"
 SUPPORTED_PROTOCOL_VERSIONS = ("2024-11-05", "2025-03-26")
 DEFAULT_PROTOCOL_VERSION = "2025-03-26"
 
@@ -28,7 +28,8 @@ TOOLS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools")
 #
 # Each entry maps a tool name to its vendored module and its options. An
 # option entry is (property name, CLI flag, kind, schema fragment), where
-# kind is "value" (pass flag plus value) or "users_file" (the value is CSV
+# kind is "value" (pass flag plus value), "flag" (pass the flag only when
+# the boolean value is true), or "users_file" / "file" (the value is file
 # text written to a second temporary file whose path is passed).
 # ---------------------------------------------------------------------------
 
@@ -273,6 +274,803 @@ TOOLS = [
             ("as_of", "--as-of", "value", dict(_AS_OF_PROP)),
         ],
     },
+    {
+        "name": 'audit_broker_credit',
+        "module": 'broker_credit_doctor.py',
+        "description": (
+            'Audit a broker payment history CSV export for slow pay, overdue '
+            'invoices, and concentration risk. Pass the CSV export contents as '
+            'csv. Returns the full audit report as JSON.'
+        ),
+        "options": [
+            ('slow_days', '--slow-days', "value",
+             _int_prop('A broker averaging more than this many days to pay is a slow payer.', 45)),
+            ('max_share', '--max-share', "value",
+             _int_prop('One broker carrying more than this percent of invoiced revenue is a concentration risk.', 25)),
+            ('writeoff_days', '--writeoff-days', "value",
+             _int_prop('An unpaid invoice more than this many days past due is bond claim territory.', 90)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_carrier_insurance',
+        "module": 'carrier_insurance_doctor.py',
+        "description": (
+            'Audit a carrier insurance certificates CSV export against the FMCSA '
+            'minimums and broker vetting standards: liability below the floor for '
+            'the operation type, cargo below the broker standard, expired and '
+            'soon-expiring policies, missing cargo cover, duplicate certificates, '
+            'and bad data. Pass the CSV export contents as csv. Returns the full '
+            'audit report as JSON.'
+        ),
+        "options": [
+            ('expiry_days', '--expiry-days', "value",
+             _int_prop('How far ahead a policy may expire before it counts as expiring soon.', 30)),
+            ('min_liability', '--min-liability', "value",
+             _num_prop('Liability floor the user requires, in dollars.', 750000.0)),
+            ('min_cargo', '--min-cargo', "value",
+             _num_prop('Cargo floor the user requires, in dollars.', 100000.0)),
+            ('hazmat', '--hazmat', "flag",
+             {"type": "boolean", "description": 'Apply the hazmat liability floor of 1000000 to every certificate (the hazmat-high tier of 5000000 still applies where the row says so).', "default": False}),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+            ('carrier', '--carrier', 'value',
+             _str_prop('Audit only certificates matching this carrier name (case-insensitive).')),
+        ],
+    },
+    {
+        "name": 'audit_carrier_onboarding',
+        "module": 'carrier_onboarding_doctor.py',
+        "description": (
+            'Audit a carrier onboarding packet CSV export for missing documents, '
+            'expired or low-limit insurance, inactive FMCSA authority, and '
+            'duplicate MC numbers. Pass the CSV export contents as csv. Returns '
+            'the full audit report as JSON.'
+        ),
+        "options": [
+            ('min_liability', '--min-liability', "value",
+             _int_prop('A liability limit below this amount in dollars is too low.', 750000)),
+            ('min_cargo', '--min-cargo', "value",
+             _int_prop('A cargo limit below this amount in dollars is too low.', 100000)),
+            ('expiry_days', '--expiry-days', "value",
+             _int_prop('Insurance expiring within this many days counts as expiring soon.', 30)),
+            ('new_entrant_days', '--new-entrant-days', "value",
+             _int_prop('Authority granted within this many days counts as a new entrant.', 548)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_chat_transcript',
+        "module": 'chat_transcript_doctor.py',
+        "description": (
+            'Audit a LiveChat or support chat transcript CSV export. Pass the CSV '
+            'export contents as csv. Returns the full audit report as JSON.'
+        ),
+        "options": [
+            ('max_first_response', '--max-first-response', "value",
+             _int_prop('Flag first responses slower than this many seconds.', 120)),
+            ('min_duration', '--min-duration', "value",
+             _int_prop('Flag unresolved chats lasting at least this many seconds.', 900)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_csv_data',
+        "module": 'csv_data_doctor.py',
+        "description": (
+            'Profile a CSV file: missing values, types, numeric stats, '
+            'duplicates, and shape problems. Pass the CSV export contents as csv. '
+            'Returns the full audit report as JSON.'
+        ),
+        "options": [
+            ('delimiter', '--delimiter', "value",
+             {"type": "string", "description": 'Field delimiter.', "default": ','}),
+        ],
+    },
+    {
+        "name": 'audit_dispatch_schedule',
+        "module": 'dispatch_schedule_doctor.py',
+        "description": (
+            'Audit a dispatch schedule CSV export for double-booked drivers and '
+            'trucks, missed pickup windows, and missing travel gaps. Pass the CSV '
+            'export contents as csv. Returns the full audit report as JSON.'
+        ),
+        "options": [
+            ('min_gap_hours', '--min-gap-hours', "value",
+             _num_prop('A travel gap below this many hours between delivery and the next pickup is flagged.', 2.0)),
+            ('past_grace_hours', '--past-grace-hours', "value",
+             _num_prop('Pickups up to this many hours past the as-of date are tolerated, for a truck already rolling.', 0.0)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_driver_qualification',
+        "module": 'driver_qualification_doctor.py',
+        "description": (
+            'Audit a driver qualification file CSV export for missing DQ file '
+            'items, expired CDL or medical certificates, a stale MVR, an overdue '
+            'annual review, a missing road test, and a late previous-employer '
+            'inquiry. Pass the CSV export contents as csv. Returns the full audit '
+            'report as JSON.'
+        ),
+        "options": [
+            ('expiry_days', '--expiry-days', "value",
+             _int_prop('A CDL or medical certificate expiring within this many days counts as expiring soon.', 30)),
+            ('mvr_days', '--mvr-days', "value",
+             _int_prop('An MVR older than this many days counts as stale.', 365)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_fuel_card',
+        "module": 'fuel_card_doctor.py',
+        "description": (
+            'Audit a fuel card transactions CSV export for fraud and billing '
+            'patterns: over-tank fills, duplicate fills, odometer regression, '
+            'implausible MPG, off-hours fills, non-fuel purchases, price '
+            'mismatches, and shared cards. Pass the CSV export contents as csv. '
+            'Returns the full audit report as JSON.'
+        ),
+        "options": [
+            ('tank_capacity', '--tank-capacity', "value",
+             _num_prop('Tank capacity in gallons; a fill above it is flagged.', 150.0)),
+            ('min_gap', '--min-gap', "value",
+             _int_prop('Minimum minutes between fills on one unit before the later fill counts as a duplicate.', 30)),
+            ('min_mpg', '--min-mpg', "value",
+             _num_prop('Lowest plausible MPG between fills.', 4.0)),
+            ('max_mpg', '--max-mpg', "value",
+             _num_prop('Highest plausible MPG between fills.', 12.0)),
+            ('hours_start', '--hours-start', "value",
+             {"type": "string", "description": 'Operating hours start as HH:MM.', "default": '05:00'}),
+            ('hours_end', '--hours-end', "value",
+             {"type": "string", "description": 'Operating hours end as HH:MM.', "default": '23:00'}),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_fuel_tax',
+        "module": 'fuel_tax_doctor.py',
+        "description": (
+            'Audit a quarterly IFTA fuel tax records CSV export for audit '
+            'triggers before the return goes in. Pass the CSV export contents as '
+            'csv. Returns the full audit report as JSON.'
+        ),
+        "options": [
+            ('rates_file', '--rates-file', 'file',
+             _str_prop('CSV of jurisdiction tax rates (jurisdiction,rate) used to compute net tax per jurisdiction.')),
+            ('total_miles', '--total-miles', "value",
+             {"type": "number", "description": 'Declared quarterly total miles, checked against the sum of jurisdiction miles (a TOTAL row in the CSV does the same thing).'}),
+            ('min_mpg', '--min-mpg', "value",
+             _num_prop('A fleet MPG below this is flagged as implausible.', 4.0)),
+            ('max_mpg', '--max-mpg', "value",
+             _num_prop('A fleet MPG above this is flagged as implausible.', 8.0)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_load_board',
+        "module": 'load_board_doctor.py',
+        "description": (
+            'Audit a load board CSV export for loads priced below cost per mile, '
+            'deadhead that pushes the all-in rate below cost, duplicate postings, '
+            'and stale pickups. Pass the CSV export contents as csv. Returns the '
+            'full audit report as JSON.'
+        ),
+        "options": [
+            ('cost_per_mile', '--cost-per-mile', "value",
+             _num_prop("The carrier's cost per mile, in dollars, used to price every load.", 2.34)),
+            ('min_margin', '--min-margin', "value",
+             _num_prop('Minimum profit per mile above cost required on the all-in rate; loads that clear cost but not cost plus this margin are flagged.', 0.0)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_support_agent',
+        "module": 'support_agent_doctor.py',
+        "description": (
+            'Audit a support ticket CSV export for agent performance: slow first '
+            'replies, slow resolutions, reopens, escalations, and CSAT. Pass the '
+            'CSV export contents as csv. Returns the full audit report as JSON.'
+        ),
+        "options": [
+            ('max_first_reply_hours', '--max-first-reply-hours', "value",
+             _num_prop('A first reply slower than this many hours is a breach.', 4)),
+            ('max_resolution_hours', '--max-resolution-hours', "value",
+             _num_prop('A resolution slower than this many hours is a breach.', 48)),
+            ('max_replies', '--max-replies', "value",
+             _int_prop('A ticket with more replies than this took too many replies.', 10)),
+            ('max_open', '--max-open', "value",
+             _int_prop('An agent with more open tickets than this is overloaded.', 15)),
+            ('max_reopen_rate', '--max-reopen-rate', "value",
+             _int_prop('An agent reopening more than this percentage of tickets needs coaching.', 20)),
+            ('min_csat', '--min-csat', "value",
+             _int_prop('An agent below this CSAT good rate needs coaching.', 80)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_support_csat',
+        "module": 'support_csat_doctor.py',
+        "description": (
+            'Analyze a CSAT survey CSV export: averages, per-agent scores, and '
+            'follow-up flags. Pass the CSV export contents as csv. Returns the '
+            'full audit report as JSON.'
+        ),
+        "options": [
+            ('scale', '--scale', "value",
+             {"type": "integer", "enum": [5, 10],
+              "description": 'Survey scale, 5 or 10.',
+              "default": 5}),
+            ('min_average', '--min-average', "value",
+             {"type": "number", "description": 'Per-agent minimum average (default: 3.5 on a 5 scale, 7.0 on a 10 scale).'}),
+            ('min_responses', '--min-responses', "value",
+             _int_prop('Scored responses before an agent is judged.', 3)),
+            ('low_threshold', '--low-threshold', "value",
+             {"type": "integer", "description": 'Score at or below which a response is low (default: 2 on a 5 scale, 4 on a 10 scale).'}),
+            ('sent', '--sent', "value",
+             {"type": "integer", "description": 'Surveys sent, to report the response rate.'}),
+            ('min_response_rate', '--min-response-rate', "value",
+             _num_prop('Minimum response rate as a fraction.', 0.1)),
+        ],
+    },
+    {
+        "name": 'audit_support_escalation',
+        "module": 'support_escalation_doctor.py',
+        "description": (
+            'Audit a support ticket CSV export for escalation and reopen '
+            'problems. Pass the CSV export contents as csv. Returns the full '
+            'audit report as JSON.'
+        ),
+        "options": [
+            ('reopen_days', '--reopen-days', "value",
+             _int_prop('A reopen within this many days of resolution is a quick reopen.', 7)),
+            ('max_escalations', '--max-escalations', "value",
+             _int_prop('Most escalations allowed per ticket.', 2)),
+            ('escalation_hours', '--escalation-hours', "value",
+             _int_prop('A first escalation later than this many hours after opening is slow.', 24)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_support_knowledge',
+        "module": 'support_knowledge_doctor.py',
+        "description": (
+            'Audit a help center article CSV export for stale articles, zero-view '
+            'articles, articles with no votes, and articles never updated. Pass '
+            'the CSV export contents as csv. Returns the full audit report as '
+            'JSON.'
+        ),
+        "options": [
+            ('stale_days', '--stale-days', "value",
+             _int_prop('An article not updated within this many days counts as stale.', 365)),
+            ('min_views', '--min-views', "value",
+             _int_prop('A published article with fewer views than this counts as zero-view.', 1)),
+            ('new_days', '--new-days', "value",
+             _int_prop('An article created within this many days is too new to count as zero-view, no-votes, or never-updated.', 30)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_ticket_tag',
+        "module": 'ticket_tag_doctor.py',
+        "description": (
+            'Audit a support ticket CSV export for tag hygiene. Pass the CSV '
+            'export contents as csv. Returns the full audit report as JSON.'
+        ),
+        "options": [
+            ('tags_column', '--tags-column', "value",
+             {"type": "string", "description": 'Name of the tags column.', "default": 'tags'}),
+            ('id_column', '--id-column', 'value',
+             _str_prop('Name of the ticket id column (default: id, else ticket_id, else row number).')),
+            ('dictionary', '--dictionary', 'file',
+             _str_prop('File of approved tags, one per line.')),
+            ('max_tags', '--max-tags', "value",
+             _int_prop('Most tags allowed per ticket.', 10)),
+            ('min_uses', '--min-uses', "value",
+             _int_prop('A tag used fewer times than this is flagged single-use.', 2)),
+        ],
+    },
+    {
+        "name": 'audit_truck_detention',
+        "module": 'truck_detention_doctor.py',
+        "description": (
+            'Audit a detention billing CSV export for unbilled, underbilled, and '
+            'underpaid detention. Pass the CSV export contents as csv. Returns '
+            'the full audit report as JSON.'
+        ),
+        "options": [
+            ('free_hours', '--free-hours', "value",
+             _num_prop('Free hours before detention starts when a row leaves free_hours blank.', 2.0)),
+            ('min_rate', '--min-rate', "value",
+             _num_prop('A detention rate below this many dollars per hour is flagged as low.', 50.0)),
+            ('claim_days', '--claim-days', "value",
+             _int_prop('A claim filed more than this many days after check-out is late.', 7)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_truck_inspection',
+        "module": 'truck_inspection_doctor.py',
+        "description": (
+            'Audit a fleet DVIR and pre-trip inspection CSV export for missed '
+            'inspections, uncertified defects, and inspection problems. Pass the '
+            'CSV export contents as csv. Returns the full audit report as JSON.'
+        ),
+        "options": [
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_truck_maintenance',
+        "module": 'truck_maintenance_doctor.py',
+        "description": (
+            'Audit a fleet maintenance schedule CSV for overdue and missing '
+            'services. Pass the CSV export contents as csv. Returns the full '
+            'audit report as JSON.'
+        ),
+        "options": [
+            ('due_days', '--due-days', "value",
+             _int_prop('Flag services due within this many days.', 14)),
+            ('due_miles', '--due-miles', "value",
+             _int_prop('Flag services due within this many miles.', 500)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_truck_toll',
+        "module": 'truck_toll_doctor.py',
+        "description": (
+            'Audit a toll transactions CSV export for duplicate charges, tolls '
+            'with no load, tolls above a per-state cap, tolls with no receipt, '
+            'tolls on out-of-service days, and tolls in states the fleet never '
+            'operated in. Pass the CSV export contents as csv. Returns the full '
+            'audit report as JSON.'
+        ),
+        "options": [
+            ('cap_file', '--cap-file', 'file',
+             _str_prop('CSV with state,cap columns that overrides the built-in per-state caps.')),
+            ('loads_file', '--loads-file', 'file',
+             _str_prop('CSV with load_id,truck,date columns used to check tolls against assigned loads.')),
+            ('out_of_service_file', '--out-of-service-file', 'file',
+             _str_prop('CSV with truck,date columns listing days each truck was out of service.')),
+            ('states_file', '--states-file', 'file',
+             _str_prop('CSV with a state column listing the states the fleet operates in.')),
+            ('dup_minutes', '--dup-minutes', "value",
+             _int_prop('Time window in minutes inside which the same tag at the same facility counts as a duplicate charge.', 30)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_woo_abandoned_cart',
+        "module": 'woo_abandoned_cart_doctor.py',
+        "description": (
+            'Audit a WooCommerce abandoned carts CSV export for recoverable value '
+            'and cart problems. Pass the CSV export contents as csv. Returns the '
+            'full audit report as JSON.'
+        ),
+        "options": [
+            ('min_value', '--min-value', "value",
+             _num_prop('A cart worth at least this much with a reachable email is high value.', 100.0)),
+            ('stale_days', '--stale-days', "value",
+             _int_prop('A cart abandoned more than this many days ago is stale.', 30)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_woo_coupon',
+        "module": 'woo_coupon_doctor.py',
+        "description": (
+            'Audit a WooCommerce coupons CSV export. Pass the CSV export contents '
+            'as csv. Returns the full audit report as JSON.'
+        ),
+        "options": [
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+            ('status', '--status', 'value',
+             _str_prop('Only audit coupons with this status, for example publish.')),
+        ],
+    },
+    {
+        "name": 'audit_woo_customer',
+        "module": 'woo_customer_doctor.py',
+        "description": (
+            'Audit a WooCommerce customers CSV export for duplicate accounts, '
+            'zero-order accounts, spam signups, missing billing details, and '
+            'failed only order histories. Pass the CSV export contents as csv. '
+            'Returns the full audit report as JSON.'
+        ),
+        "options": [
+        ],
+    },
+    {
+        "name": 'audit_woo_inventory',
+        "module": 'woo_inventory_doctor.py',
+        "description": (
+            'Audit a WooCommerce inventory CSV export for stock problems. Pass '
+            'the CSV export contents as csv. Returns the full audit report as '
+            'JSON.'
+        ),
+        "options": [
+            ('reorder_point', '--reorder-point', "value",
+             _int_prop('Reorder point used when a row has none of its own.', 0)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_woo_order',
+        "module": 'woo_order_doctor.py',
+        "description": (
+            'Audit a WooCommerce orders CSV export for common data problems. Pass '
+            'the CSV export contents as csv. Returns the full audit report as '
+            'JSON.'
+        ),
+        "options": [
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+            ('pending_days', '--pending-days', "value",
+             _int_prop('Days before a pending or on-hold order counts as stuck.', 7)),
+            ('tolerance', '--tolerance', "value",
+             {"type": "number", "description": 'Allowed difference between line-item sum and order total, for example 0.05 (default: 0.01).'}),
+            ('status', '--status', 'value',
+             _str_prop('Only audit orders with this status, for example completed.')),
+        ],
+    },
+    {
+        "name": 'audit_woo_payment',
+        "module": 'woo_payment_doctor.py',
+        "description": (
+            'Audit a WooCommerce payment attempts CSV export for lost revenue, '
+            'card-testing bursts, and failing gateways. Pass the CSV export '
+            'contents as csv. Returns the full audit report as JSON.'
+        ),
+        "options": [
+            ('stale_days', '--stale-days', "value",
+             _int_prop('A pending payment older than this many days is stale.', 7)),
+            ('max_failure_rate', '--max-failure-rate', "value",
+             _int_prop('A gateway failing more than this percentage of decided payments is flagged.', 20)),
+            ('burst_count', '--burst-count', "value",
+             _int_prop('Failed payments from one email within the burst window that count as card testing.', 3)),
+            ('burst_hours', '--burst-hours', "value",
+             _int_prop('Hours in the card-testing burst window.', 24)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_woo_product',
+        "module": 'woo_product_doctor.py',
+        "description": (
+            'Audit a WooCommerce products CSV export for common catalog problems. '
+            'Pass the CSV export contents as csv. Returns the full audit report '
+            'as JSON.'
+        ),
+        "options": [
+            ('min_words', '--min-words', "value",
+             _int_prop('Minimum description words before a description counts as thin.', 20)),
+            ('status', '--status', 'value',
+             _str_prop('Only audit products with this status, for example published or draft.')),
+        ],
+    },
+    {
+        "name": 'audit_woo_refund',
+        "module": 'woo_refund_doctor.py',
+        "description": (
+            'Audit a WooCommerce refunds CSV export. Pass the CSV export contents '
+            'as csv. Returns the full audit report as JSON.'
+        ),
+        "options": [
+            ('max_rate', '--max-rate', "value",
+             _num_prop('Flag products above this share of all refunds, in percent.', 20.0)),
+            ('max_days', '--max-days', "value",
+             _int_prop('Flag refunds more than this many days after purchase.', 30)),
+            ('high_value', '--high-value', "value",
+             _num_prop('Full refunds at or above this order total are flagged.', 100.0)),
+            ('status', '--status', 'value',
+             _str_prop('Only audit refunds with this status, for example completed.')),
+        ],
+    },
+    {
+        "name": 'audit_woo_shipping',
+        "module": 'woo_shipping_doctor.py',
+        "description": (
+            'Audit a WooCommerce shipping zones CSV export for configuration '
+            'mistakes. Pass the CSV export contents as csv. Returns the full '
+            'audit report as JSON.'
+        ),
+        "options": [
+        ],
+    },
+    {
+        "name": 'audit_woo_subscription',
+        "module": 'woo_subscription_doctor.py',
+        "description": (
+            'Audit a WooCommerce Subscriptions CSV export for renewal and billing '
+            'problems. Pass the CSV export contents as csv. Returns the full '
+            'audit report as JSON.'
+        ),
+        "options": [
+            ('grace_days', '--grace-days', "value",
+             _int_prop('Days past the renewal date before it counts as overdue.', 1)),
+            ('hold_days', '--hold-days', "value",
+             _int_prop('Flag on-hold subscriptions held longer than this.', 14)),
+            ('renewal_window', '--renewal-window', "value",
+             _int_prop('Flag renewals due within this many days.', 7)),
+            ('trial_window', '--trial-window', "value",
+             _int_prop('Flag trials ending within this many days.', 7)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_woo_tax',
+        "module": 'woo_tax_doctor.py',
+        "description": (
+            'Audit a WooCommerce tax rates CSV export. Pass the CSV export '
+            'contents as csv. Returns the full audit report as JSON.'
+        ),
+        "options": [
+            ('orders_file', '--orders-file', 'file',
+             _str_prop('Orders CSV with a billing country column, to flag countries with orders but no rate.')),
+            ('max_rate', '--max-rate', "value",
+             _num_prop('Flag rates above this percent, and compound stacks above it.', 30.0)),
+        ],
+    },
+    {
+        "name": 'audit_woo_variation',
+        "module": 'woo_variation_doctor.py',
+        "description": (
+            'Audit a WooCommerce product variations CSV export for unpriced, '
+            'mispriced, and duplicated variations. Pass the CSV export contents '
+            'as csv. Returns the full audit report as JSON.'
+        ),
+        "options": [
+            ('max_variations', '--max-variations', "value",
+             _int_prop('A parent with more variations than this is flagged.', 50)),
+            ('min_price', '--min-price', 'value',
+             _str_prop('Warn for every variation whose regular price is below this floor.')),
+            ('ending_days', '--ending-days', "value",
+             {"type": "integer", "description": 'Warn for every enabled variation whose sale ends within N days after the as-of date.'}),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_wp_comment',
+        "module": 'wp_comment_doctor.py',
+        "description": (
+            'Audit a WordPress comments CSV export for stale unapproved comments, '
+            'spam patterns, duplicate comments, comments on old posts, authors '
+            'with no approved comment, and bad data. Pass the CSV export contents '
+            'as csv. Returns the full audit report as JSON.'
+        ),
+        "options": [
+            ('max_links', '--max-links', "value",
+             _int_prop('Maximum links in a comment before it is flagged.', 3)),
+            ('max_age_days', '--max-age-days', "value",
+             _int_prop('Days a comment may stay unapproved before it counts as stale.', 30)),
+            ('min_words', '--min-words', "value",
+             _int_prop('Minimum words in a comment body.', 3)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_wp_form',
+        "module": 'wp_form_doctor.py',
+        "description": (
+            'Audit a WordPress form submissions CSV export for spam, link drops, '
+            'too-fast submissions, duplicates, and unanswered genuine leads. Pass '
+            'the CSV export contents as csv. Returns the full audit report as '
+            'JSON.'
+        ),
+        "options": [
+            ('min_seconds', '--min-seconds', "value",
+             _int_prop('Submissions from the same sender faster than this many seconds apart are too fast for a human.', 5)),
+            ('max_links', '--max-links', "value",
+             _int_prop('A message with more links than this is a link drop.', 2)),
+            ('unanswered_days', '--unanswered-days', "value",
+             _num_prop('A genuine lead unanswered longer than this many days is overdue.', 3)),
+            ('min_words', '--min-words', "value",
+             _int_prop('A message with fewer words than this is a short message.', 3)),
+            ('burst_count', '--burst-count', "value",
+             _int_prop('A sender with this many submissions in the burst window is bursting.', 3)),
+            ('burst_hours', '--burst-hours', "value",
+             _int_prop('The burst window in hours.', 24)),
+            ('spam_phrases_file', '--spam-phrases-file', 'file',
+             _str_prop('UTF-8 file of extra spam phrases, one per line; blanks and # comments ignored.')),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_wp_media',
+        "module": 'wp_media_doctor.py',
+        "description": (
+            'Audit a WordPress media library CSV export for missing or weak alt '
+            'text, oversized originals, duplicate files, unused images, and '
+            'unsupported formats. Pass the CSV export contents as csv. Returns '
+            'the full audit report as JSON.'
+        ),
+        "options": [
+            ('used_file', '--used-file', 'file',
+             _str_prop('File listing image URLs or file names found in site content, one per line.')),
+            ('max_size', '--max-size', "value",
+             _int_prop('Maximum file size in bytes before an image counts as oversized.', 1000000)),
+            ('max_width', '--max-width', "value",
+             _int_prop('Maximum image width in pixels before an image counts as large.', 2560)),
+            ('max_alt', '--max-alt', "value",
+             _int_prop('Maximum alt text length in characters.', 125)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_wp_multisite',
+        "module": 'wp_multisite_doctor.py',
+        "description": (
+            'Audit a WordPress multisite users CSV export for role-less accounts, '
+            'admin sprawl, and sites with no administrator. Pass the CSV export '
+            'contents as csv. Returns the full audit report as JSON.'
+        ),
+        "options": [
+            ('stale_days', '--stale-days', "value",
+             _int_prop('A last login older than this many days is flagged as stale.', 180)),
+            ('max_admins', '--max-admins', "value",
+             _int_prop('A site with more administrators than this is flagged.', 3)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_wp_plugin_audit',
+        "module": 'wp_plugin_audit_doctor.py',
+        "description": (
+            'Audit a WordPress plugin inventory CSV export for stale and '
+            'abandoned plugins, inactive plugins still installed, plugins tested '
+            'only up to an old WordPress version, plugins needing a newer PHP, '
+            'available updates, low install counts, duplicate slugs, and bad '
+            'data. Pass the CSV export contents as csv. Returns the full audit '
+            'report as JSON.'
+        ),
+        "options": [
+            ('stale_days', '--stale-days', "value",
+             _int_prop('A plugin not updated in more than this many days is flagged as stale.', 365)),
+            ('abandoned_days', '--abandoned-days', "value",
+             _int_prop('A plugin not updated in more than this many days is flagged as abandoned.', 730)),
+            ('min_installs', '--min-installs', "value",
+             _int_prop('A plugin with fewer active installs than this is flagged as low installs.', 1000)),
+            ('current_wp', '--current-wp', "value",
+             {"type": "string", "description": 'Current WordPress version, for the tested-up-to lag check.', "default": '6.9'}),
+            ('max_wp_lag', '--max-wp-lag', "value",
+             _int_prop('A plugin tested up to more than this many minor WordPress releases behind the current version is an error instead of a warning.', 2)),
+            ('current_php', '--current-php', "value",
+             {"type": "string", "description": 'PHP version the site runs, for the required PHP check.', "default": '8.2'}),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_wp_post',
+        "module": 'wp_post_doctor.py',
+        "description": (
+            'Audit a WordPress posts CSV export for stale and thin posts, missing '
+            'featured images, excerpts, and categories, duplicate titles and '
+            'slugs, and stale drafts. Pass the CSV export contents as csv. '
+            'Returns the full audit report as JSON.'
+        ),
+        "options": [
+            ('stale_days', '--stale-days', "value",
+             _int_prop('A published post not updated in more than this many days is flagged as stale.', 365)),
+            ('min_words', '--min-words', "value",
+             _int_prop('A published post with fewer words than this is flagged as thin.', 300)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_wp_post_schedule',
+        "module": 'wp_post_schedule_doctor.py',
+        "description": (
+            'Audit a WordPress posts CSV export for missed schedules and '
+            'scheduling problems. Pass the CSV export contents as csv. Returns '
+            'the full audit report as JSON.'
+        ),
+        "options": [
+            ('grace_minutes', '--grace-minutes', "value",
+             _int_prop('A post this many minutes past its scheduled time is still just due, not missed.', 60)),
+            ('soon_hours', '--soon-hours', "value",
+             _int_prop('A post scheduled within this many hours is publishing soon.', 24)),
+            ('stale_days', '--stale-days', "value",
+             _int_prop('A draft untouched for this many days is stale.', 30)),
+            ('long_missed_days', '--long-missed-days', "value",
+             _int_prop('A post missed for more than this many days is long missed.', 7)),
+            ('max_future_days', '--max-future-days', "value",
+             _int_prop('A post scheduled more than this many days out is far future.', 90)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_wp_redirect',
+        "module": 'wp_redirect_doctor.py',
+        "description": (
+            'Audit a WordPress redirects CSV mapping. Pass the CSV export '
+            'contents as csv. Returns the full audit report as JSON.'
+        ),
+        "options": [
+            ('gone_file', '--gone-file', 'file',
+             _str_prop('File listing deleted URLs or paths, one per line, to check targets against.')),
+        ],
+    },
+    {
+        "name": 'audit_wp_seo',
+        "module": 'wp_seo_doctor.py',
+        "description": (
+            'Audit a WordPress pages CSV export for on-page SEO problems. Pass '
+            'the CSV export contents as csv. Returns the full audit report as '
+            'JSON.'
+        ),
+        "options": [
+            ('max_title', '--max-title', "value",
+             _int_prop('Flag titles above this length.', 60)),
+            ('min_title', '--min-title', "value",
+             _int_prop('Flag titles below this length.', 30)),
+            ('max_description', '--max-description', "value",
+             _int_prop('Flag meta descriptions above this length.', 160)),
+            ('min_description', '--min-description', "value",
+             _int_prop('Flag meta descriptions below this length.', 50)),
+            ('min_words', '--min-words', "value",
+             _int_prop('Flag pages below this word count.', 150)),
+            ('max_url', '--max-url', "value",
+             _int_prop('Flag URLs above this length.', 115)),
+            ('stale_days', '--stale-days', "value",
+             _int_prop('Flag pages not modified for this many days.', 365)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_wp_user',
+        "module": 'wp_user_doctor.py',
+        "description": (
+            'Audit a WordPress users CSV export for orphaned admins, stale '
+            'accounts, the default username admin, multiple roles, and personal '
+            'emails on admin accounts. Pass the CSV export contents as csv. '
+            'Returns the full audit report as JSON.'
+        ),
+        "options": [
+            ('stale_days', '--stale-days', "value",
+             _int_prop('Days without a login before an account counts as stale.', 90)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+            ('max_admins', '--max-admins', "value",
+             _int_prop('Maximum administrator accounts before a warning.', 3)),
+        ],
+    },
+    {
+        "name": 'audit_zendesk_macro',
+        "module": 'zendesk_macro_doctor.py',
+        "description": (
+            'Audit a Zendesk macros CSV export for unused, duplicated, and stale '
+            'macros. Pass the CSV export contents as csv. Returns the full audit '
+            'report as JSON.'
+        ),
+        "options": [
+            ('prices_file', '--prices-file', 'file',
+             _str_prop('CSV of current prices (product,price) used to flag macros quoting an old price.')),
+            ('dead_domains_file', '--dead-domains-file', 'file',
+             _str_prop('Text file with one dead domain per line, used to flag macros linking to a dead domain.')),
+            ('deleted_file', '--deleted-file', 'file',
+             _str_prop('Text file with one deleted group or agent name per line, used to flag macros assigning to a deleted group or agent.')),
+            ('unused_days', '--unused-days', "value",
+             _int_prop('A macro last used more than this many days ago is unused.', 90)),
+            ('min_uses', '--min-uses', "value",
+             _int_prop('A macro used fewer times than this is low use.', 5)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_zendesk_user',
+        "module": 'zendesk_user_doctor.py',
+        "description": (
+            'Audit a Zendesk end-user CSV export for duplicate users, unverified '
+            'emails, suspended users with open tickets, and users with no '
+            'tickets. Pass the CSV export contents as csv. Returns the full audit '
+            'report as JSON.'
+        ),
+        "options": [
+            ('stale_days', '--stale-days', "value",
+             _int_prop('A user with no tickets older than this many days counts as abandoned.', 90)),
+            ('unverified_error', '--unverified-error', "flag",
+             {"type": "boolean", "description": 'Treat every unverified email as an error, not just ones with open tickets.', "default": False}),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
 ]
 
 TOOL_MAP = {tool["name"]: tool for tool in TOOLS}
@@ -316,6 +1114,10 @@ def _validate_value(tool_name, prop_name, schema, value):
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise InvalidParams(
                 "%s: property %r must be a number" % (tool_name, prop_name))
+    elif kind == "boolean":
+        if not isinstance(value, bool):
+            raise InvalidParams(
+                "%s: property %r must be a boolean" % (tool_name, prop_name))
     elif kind == "string":
         if not isinstance(value, str):
             raise InvalidParams(
@@ -377,7 +1179,10 @@ def run_audit(tool, arguments):
             if prop_name not in arguments:
                 continue
             value = arguments[prop_name]
-            if kind == "users_file":
+            if kind == "flag":
+                if value:
+                    command += [flag]
+            elif kind in ("users_file", "file"):
                 with tempfile.NamedTemporaryFile(
                         "w", suffix=".csv", prefix="doctor-mcp-users-",
                         delete=False, encoding="utf-8",

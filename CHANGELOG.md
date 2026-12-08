@@ -1,5 +1,39 @@
 # Changelog
 
+## 1.1.0 - 2026-12-08
+
+- Forty-three new audit tools, for fifty-one in total, each wrapping a
+  vendored doctor CLI verified as published on GitHub and refreshed
+  from its live repo head (see VENDORED.md):
+  `audit_broker_credit`, `audit_carrier_insurance`,
+  `audit_carrier_onboarding`, `audit_chat_transcript`,
+  `audit_csv_data`, `audit_dispatch_schedule`,
+  `audit_driver_qualification`, `audit_fuel_card`, `audit_fuel_tax`,
+  `audit_load_board`, `audit_support_agent`, `audit_support_csat`,
+  `audit_support_escalation`, `audit_support_knowledge`,
+  `audit_ticket_tag`, `audit_truck_detention`,
+  `audit_truck_inspection`, `audit_truck_maintenance`,
+  `audit_truck_toll`, `audit_woo_abandoned_cart`, `audit_woo_coupon`,
+  `audit_woo_customer`, `audit_woo_inventory`, `audit_woo_order`,
+  `audit_woo_payment`, `audit_woo_product`, `audit_woo_refund`,
+  `audit_woo_shipping`, `audit_woo_subscription`, `audit_woo_tax`,
+  `audit_woo_variation`, `audit_wp_comment`, `audit_wp_form`,
+  `audit_wp_media`, `audit_wp_multisite`, `audit_wp_plugin_audit`,
+  `audit_wp_post`, `audit_wp_post_schedule`, `audit_wp_redirect`,
+  `audit_wp_seo`, `audit_wp_user`, `audit_zendesk_macro`, and
+  `audit_zendesk_user`.
+- Tool options now also cover boolean CLI flags (for example
+  `--hazmat` on carrier-insurance-doctor and `--unverified-error` on
+  zendesk-user-doctor) and secondary file inputs (for example the
+  truck-toll-doctor cap, loads, out-of-service, and states files),
+  passed as file contents the same way as the organizations users
+  file. File-output and exit-code flags (`--out`, `--check`,
+  `--strict`, `--table-out`) remain unexposed.
+- Test suite extended: every new tool is compared against its
+  vendored CLI on its sample CSV. The csv-data-doctor comparison
+  ignores only the report's `file` field, which embeds the input
+  path the server necessarily runs as a temporary file.
+
 ## 1.0.0 - 2026-12-08
 
 Initial release.

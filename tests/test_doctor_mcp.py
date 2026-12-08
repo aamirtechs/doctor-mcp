@@ -42,6 +42,135 @@ TOOL_SAMPLES = {
     "audit_wp_roles": (
         "wp_role_doctor.py",
         "wp-role-doctor/examples/sample.csv"),
+    'audit_broker_credit': (
+        'broker_credit_doctor.py',
+        'broker-credit-doctor/examples/invoices.csv'),
+    'audit_carrier_insurance': (
+        'carrier_insurance_doctor.py',
+        'carrier-insurance-doctor/examples/sample.csv'),
+    'audit_carrier_onboarding': (
+        'carrier_onboarding_doctor.py',
+        'carrier-onboarding-doctor/examples/packets.csv'),
+    'audit_chat_transcript': (
+        'chat_transcript_doctor.py',
+        'chat-transcript-doctor/examples/chats.csv'),
+    'audit_csv_data': (
+        'csv_data_doctor.py',
+        'csv-data-doctor/examples/messy.csv'),
+    'audit_dispatch_schedule': (
+        'dispatch_schedule_doctor.py',
+        'dispatch-schedule-doctor/examples/schedule.csv'),
+    'audit_driver_qualification': (
+        'driver_qualification_doctor.py',
+        'driver-qualification-doctor/examples/drivers.csv'),
+    'audit_fuel_card': (
+        'fuel_card_doctor.py',
+        'fuel-card-doctor/examples/transactions.csv'),
+    'audit_fuel_tax': (
+        'fuel_tax_doctor.py',
+        'fuel-tax-doctor/examples/fuel-tax.csv'),
+    'audit_load_board': (
+        'load_board_doctor.py',
+        'load-board-doctor/examples/sample.csv'),
+    'audit_support_agent': (
+        'support_agent_doctor.py',
+        'support-agent-doctor/examples/tickets.csv'),
+    'audit_support_csat': (
+        'support_csat_doctor.py',
+        'support-csat-doctor/examples/csat.csv'),
+    'audit_support_escalation': (
+        'support_escalation_doctor.py',
+        'support-escalation-doctor/examples/tickets.csv'),
+    'audit_support_knowledge': (
+        'support_knowledge_doctor.py',
+        'support-knowledge-doctor/examples/articles.csv'),
+    'audit_ticket_tag': (
+        'ticket_tag_doctor.py',
+        'ticket-tag-doctor/examples/tickets.csv'),
+    'audit_truck_detention': (
+        'truck_detention_doctor.py',
+        'truck-detention-doctor/examples/detention.csv'),
+    'audit_truck_inspection': (
+        'truck_inspection_doctor.py',
+        'truck-inspection-doctor/examples/inspections.csv'),
+    'audit_truck_maintenance': (
+        'truck_maintenance_doctor.py',
+        'truck-maintenance-doctor/examples/maintenance.csv'),
+    'audit_truck_toll': (
+        'truck_toll_doctor.py',
+        'truck-toll-doctor/examples/sample.csv'),
+    'audit_woo_abandoned_cart': (
+        'woo_abandoned_cart_doctor.py',
+        'woo-abandoned-cart-doctor/examples/carts.csv'),
+    'audit_woo_coupon': (
+        'woo_coupon_doctor.py',
+        'woo-coupon-doctor/examples/coupons.csv'),
+    'audit_woo_customer': (
+        'woo_customer_doctor.py',
+        'woo-customer-doctor/examples/customers.csv'),
+    'audit_woo_inventory': (
+        'woo_inventory_doctor.py',
+        'woo-inventory-doctor/examples/inventory.csv'),
+    'audit_woo_order': (
+        'woo_order_doctor.py',
+        'woo-order-doctor/examples/sample.csv'),
+    'audit_woo_payment': (
+        'woo_payment_doctor.py',
+        'woo-payment-doctor/examples/payments.csv'),
+    'audit_woo_product': (
+        'woo_product_doctor.py',
+        'woo-product-doctor/examples/sample.csv'),
+    'audit_woo_refund': (
+        'woo_refund_doctor.py',
+        'woo-refund-doctor/examples/refunds.csv'),
+    'audit_woo_shipping': (
+        'woo_shipping_doctor.py',
+        'woo-shipping-doctor/examples/zones.csv'),
+    'audit_woo_subscription': (
+        'woo_subscription_doctor.py',
+        'woo-subscription-doctor/examples/subscriptions.csv'),
+    'audit_woo_tax': (
+        'woo_tax_doctor.py',
+        'woo-tax-doctor/examples/taxes.csv'),
+    'audit_woo_variation': (
+        'woo_variation_doctor.py',
+        'woo-variation-doctor/examples/variations.csv'),
+    'audit_wp_comment': (
+        'wp_comment_doctor.py',
+        'wp-comment-doctor/examples/comments.csv'),
+    'audit_wp_form': (
+        'wp_form_doctor.py',
+        'wp-form-doctor/examples/submissions.csv'),
+    'audit_wp_media': (
+        'wp_media_doctor.py',
+        'wp-media-doctor/examples/media.csv'),
+    'audit_wp_multisite': (
+        'wp_multisite_doctor.py',
+        'wp-multisite-doctor/examples/multisite-users.csv'),
+    'audit_wp_plugin_audit': (
+        'wp_plugin_audit_doctor.py',
+        'wp-plugin-audit-doctor/examples/plugins.csv'),
+    'audit_wp_post': (
+        'wp_post_doctor.py',
+        'wp-post-doctor/examples/posts.csv'),
+    'audit_wp_post_schedule': (
+        'wp_post_schedule_doctor.py',
+        'wp-post-schedule-doctor/examples/posts.csv'),
+    'audit_wp_redirect': (
+        'wp_redirect_doctor.py',
+        'wp-redirect-doctor/examples/redirects.csv'),
+    'audit_wp_seo': (
+        'wp_seo_doctor.py',
+        'wp-seo-doctor/examples/pages.csv'),
+    'audit_wp_user': (
+        'wp_user_doctor.py',
+        'wp-user-doctor/examples/users.csv'),
+    'audit_zendesk_macro': (
+        'zendesk_macro_doctor.py',
+        'zendesk-macro-doctor/examples/macros.csv'),
+    'audit_zendesk_user': (
+        'zendesk_user_doctor.py',
+        'zendesk-user-doctor/examples/users.csv'),
 }
 
 
@@ -130,7 +259,7 @@ class DoctorMcpTest(unittest.TestCase):
         result = self.init_response["result"]
         self.assertEqual(result["protocolVersion"], "2025-03-26")
         self.assertEqual(result["serverInfo"],
-                         {"name": "doctor-mcp", "version": "1.0.0"})
+                         {"name": "doctor-mcp", "version": "1.1.0"})
         self.assertIn("tools", result["capabilities"])
 
     def test_initialize_echoes_older_supported_version(self):
@@ -174,7 +303,7 @@ class DoctorMcpTest(unittest.TestCase):
         tools = response["result"]["tools"]
         self.assertEqual([t["name"] for t in tools],
                          list(TOOL_SAMPLES.keys()))
-        self.assertEqual(len(tools), 8)
+        self.assertEqual(len(tools), 51)
         for tool in tools:
             schema = tool["inputSchema"]
             self.assertEqual(schema["type"], "object")
@@ -195,9 +324,19 @@ class DoctorMcpTest(unittest.TestCase):
                 result = response["result"]
                 self.assertFalse(result["isError"], result)
                 expected = run_cli_direct(module, sample_path)
-                self.assertEqual(result["structuredContent"], expected)
+                actual = result["structuredContent"]
+                if name == "audit_csv_data":
+                    # csv-data-doctor embeds the input path in its
+                    # report, and the server runs on a temporary file,
+                    # so compare everything except that one field.
+                    actual = dict(actual)
+                    actual.pop("file", None)
+                    expected = dict(expected)
+                    expected.pop("file", None)
+                self.assertEqual(actual, expected)
                 self.assertEqual(
-                    json.loads(result["content"][0]["text"]), expected)
+                    json.loads(result["content"][0]["text"]),
+                    result["structuredContent"])
 
     def test_zendesk_organizations_with_users_csv(self):
         module, sample_rel = TOOL_SAMPLES["audit_zendesk_organizations"]

@@ -1,11 +1,18 @@
 # doctor-mcp
 
-An MCP (Model Context Protocol) server that exposes eight data audit
-tools to AI agents: carrier safety, support queues, Zendesk SLAs and
-organizations, truck hours of service, WooCommerce attributes and
-reviews, and WordPress roles. Each tool takes the contents of a CSV
-export, runs a proven audit engine on it, and returns a structured JSON
-report of everything wrong with the data.
+An MCP (Model Context Protocol) server that exposes fifty-one data
+audit tools to AI agents: carrier safety, insurance, and onboarding,
+broker credit, support queues, agents, CSAT, escalations, and knowledge
+bases, Zendesk SLAs, organizations, macros, and users, truck hours of
+service, detention, inspections, maintenance, tolls, fuel cards, and
+IFTA fuel tax, load boards and dispatch schedules, driver qualification
+files, chat transcripts, generic CSV profiling, WooCommerce attributes,
+reviews, carts, coupons, customers, inventory, orders, payments,
+products, refunds, shipping, subscriptions, tax, and variations, and
+WordPress roles, plugins, posts, post schedules, comments, forms,
+media, multisite users, redirects, SEO, and users. Each tool takes the
+contents of a CSV export, runs a proven audit engine on it, and returns
+a structured JSON report of everything wrong with the data.
 
 Zero dependencies. Python 3.10 or newer, standard library only. The
 server runs entirely on your machine: no network calls, no telemetry,
@@ -23,6 +30,49 @@ no data leaves the process except the report your agent asked for.
 | `audit_woo_attributes` | A WooCommerce product attributes CSV export for duplicate, inconsistent, and empty terms. |
 | `audit_woo_reviews` | A WooCommerce product reviews CSV export for unanswered negative reviews and fake-review patterns. |
 | `audit_wp_roles` | A WordPress roles CSV export for dangerous capabilities, drift from core defaults, and stale roles. |
+| `audit_broker_credit` | Audit a broker payment history CSV export for slow pay, overdue invoices, and concentration risk. |
+| `audit_carrier_insurance` | Audit a carrier insurance certificates CSV export against the FMCSA minimums and broker vetting standards: liability below the floor for the operation type, cargo below the broker standard, expired and soon-expiring policies, missing cargo cover, duplicate certificates, and bad data. |
+| `audit_carrier_onboarding` | Audit a carrier onboarding packet CSV export for missing documents, expired or low-limit insurance, inactive FMCSA authority, and duplicate MC numbers. |
+| `audit_chat_transcript` | Audit a LiveChat or support chat transcript CSV export. |
+| `audit_csv_data` | Profile a CSV file: missing values, types, numeric stats, duplicates, and shape problems. |
+| `audit_dispatch_schedule` | Audit a dispatch schedule CSV export for double-booked drivers and trucks, missed pickup windows, and missing travel gaps. |
+| `audit_driver_qualification` | Audit a driver qualification file CSV export for missing DQ file items, expired CDL or medical certificates, a stale MVR, an overdue annual review, a missing road test, and a late previous-employer inquiry. |
+| `audit_fuel_card` | Audit a fuel card transactions CSV export for fraud and billing patterns: over-tank fills, duplicate fills, odometer regression, implausible MPG, off- hours fills, non-fuel purchases, price mismatches, and shared cards. |
+| `audit_fuel_tax` | Audit a quarterly IFTA fuel tax records CSV export for audit triggers before the return goes in. |
+| `audit_load_board` | Audit a load board CSV export for loads priced below cost per mile, deadhead that pushes the all-in rate below cost, duplicate postings, and stale pickups. |
+| `audit_support_agent` | Audit a support ticket CSV export for agent performance: slow first replies, slow resolutions, reopens, escalations, and CSAT. |
+| `audit_support_csat` | Analyze a CSAT survey CSV export: averages, per-agent scores, and follow-up flags. |
+| `audit_support_escalation` | Audit a support ticket CSV export for escalation and reopen problems. |
+| `audit_support_knowledge` | Audit a help center article CSV export for stale articles, zero-view articles, articles with no votes, and articles never updated. |
+| `audit_ticket_tag` | Audit a support ticket CSV export for tag hygiene. |
+| `audit_truck_detention` | Audit a detention billing CSV export for unbilled, underbilled, and underpaid detention. |
+| `audit_truck_inspection` | Audit a fleet DVIR and pre-trip inspection CSV export for missed inspections, uncertified defects, and inspection problems. |
+| `audit_truck_maintenance` | Audit a fleet maintenance schedule CSV for overdue and missing services. |
+| `audit_truck_toll` | Audit a toll transactions CSV export for duplicate charges, tolls with no load, tolls above a per-state cap, tolls with no receipt, tolls on out-of- service days, and tolls in states the fleet never operated in. |
+| `audit_woo_abandoned_cart` | Audit a WooCommerce abandoned carts CSV export for recoverable value and cart problems. |
+| `audit_woo_coupon` | Audit a WooCommerce coupons CSV export. |
+| `audit_woo_customer` | Audit a WooCommerce customers CSV export for duplicate accounts, zero-order accounts, spam signups, missing billing details, and failed only order histories. |
+| `audit_woo_inventory` | Audit a WooCommerce inventory CSV export for stock problems. |
+| `audit_woo_order` | Audit a WooCommerce orders CSV export for common data problems. |
+| `audit_woo_payment` | Audit a WooCommerce payment attempts CSV export for lost revenue, card-testing bursts, and failing gateways. |
+| `audit_woo_product` | Audit a WooCommerce products CSV export for common catalog problems. |
+| `audit_woo_refund` | Audit a WooCommerce refunds CSV export. |
+| `audit_woo_shipping` | Audit a WooCommerce shipping zones CSV export for configuration mistakes. |
+| `audit_woo_subscription` | Audit a WooCommerce Subscriptions CSV export for renewal and billing problems. |
+| `audit_woo_tax` | Audit a WooCommerce tax rates CSV export. |
+| `audit_woo_variation` | Audit a WooCommerce product variations CSV export for unpriced, mispriced, and duplicated variations. |
+| `audit_wp_comment` | Audit a WordPress comments CSV export for stale unapproved comments, spam patterns, duplicate comments, comments on old posts, authors with no approved comment, and bad data. |
+| `audit_wp_form` | Audit a WordPress form submissions CSV export for spam, link drops, too-fast submissions, duplicates, and unanswered genuine leads. |
+| `audit_wp_media` | Audit a WordPress media library CSV export for missing or weak alt text, oversized originals, duplicate files, unused images, and unsupported formats. |
+| `audit_wp_multisite` | Audit a WordPress multisite users CSV export for role-less accounts, admin sprawl, and sites with no administrator. |
+| `audit_wp_plugin_audit` | Audit a WordPress plugin inventory CSV export for stale and abandoned plugins, inactive plugins still installed, plugins tested only up to an old WordPress version, plugins needing a newer PHP, available updates, low install counts, duplicate slugs, and bad data. |
+| `audit_wp_post` | Audit a WordPress posts CSV export for stale and thin posts, missing featured images, excerpts, and categories, duplicate titles and slugs, and stale drafts. |
+| `audit_wp_post_schedule` | Audit a WordPress posts CSV export for missed schedules and scheduling problems. |
+| `audit_wp_redirect` | Audit a WordPress redirects CSV mapping. |
+| `audit_wp_seo` | Audit a WordPress pages CSV export for on-page SEO problems. |
+| `audit_wp_user` | Audit a WordPress users CSV export for orphaned admins, stale accounts, the default username admin, multiple roles, and personal emails on admin accounts. |
+| `audit_zendesk_macro` | Audit a Zendesk macros CSV export for unused, duplicated, and stale macros. |
+| `audit_zendesk_user` | Audit a Zendesk end-user CSV export for duplicate users, unverified emails, suspended users with open tickets, and users with no tickets. |
 
 Every tool has one required input, `csv`: the full contents of the CSV
 export as a string. Each tool also accepts optional tuning properties
@@ -96,7 +146,7 @@ Add to `~/.cursor/mcp.json` (or a project `.cursor/mcp.json`):
 }
 ```
 
-Restart the client after saving. The eight `audit_*` tools should
+Restart the client after saving. The fifty-one `audit_*` tools should
 appear in its tool list.
 
 ## How it works
@@ -120,17 +170,18 @@ CLI's own message.
 The tools return reports to the caller, so anything that writes to a
 file or changes process exit behavior stays out of the schemas:
 
-- `--out` (all eight CLIs): writes the report to a file. The report is
+- `--out` (all fifty-one CLIs): writes the report to a file. The report is
   already the tool result, so there is nothing for it to do here.
-- `--json` (all eight): always on. The server needs the JSON report.
-- `--check` and `--strict` (all eight): exist to make the CLI exit
+- `--json` (all fifty-one): always on. The server needs the JSON report.
+- `--check` and `--strict` (all fifty-one): exist to make the CLI exit
   nonzero when findings exist. A successful audit is a successful tool
   call here, so they are never passed.
-- `--version` (zendesk-sla-doctor): prints the CLI version and exits;
-  not an audit option.
-- `--breached-out` (zendesk-sla-doctor) and `--verdicts-out`
-  (carrier-safety-doctor): write a subset of rows to a CSV file, the
-  same file-writing case as `--out`.
+- `--version` (several CLIs): prints the CLI version and exits; not
+  an audit option.
+- `--breached-out` (zendesk-sla-doctor), `--verdicts-out`
+  (carrier-safety-doctor), and `--table-out` (woo-variation-doctor):
+  write a subset of rows to a CSV file, the same file-writing case as
+  `--out`.
 
 Every other CLI option is mapped to a tool property with the same
 semantics and the same default.
