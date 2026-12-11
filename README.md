@@ -1,18 +1,20 @@
 # doctor-mcp
 
-An MCP (Model Context Protocol) server that exposes sixty-one data
+An MCP (Model Context Protocol) server that exposes sixty-nine data
 audit tools to AI agents: carrier safety, insurance, and onboarding,
 broker credit and quick pay, support queues, agents, CSAT, escalations,
 handoffs, and knowledge bases, Zendesk SLAs, organizations, macros,
-users, ticket fields, triggers, and views, truck hours of service,
-detention, inspections, maintenance, tolls, fuel cards, and IFTA fuel
-tax, load boards and dispatch schedules, driver qualification files,
-chat transcripts and LiveChat ratings, generic CSV profiling,
-WooCommerce attributes, reviews, carts, coupons, customers, inventory,
-orders, payments, products, refunds, shipping, subscriptions, tax,
-variations, and webhooks, and WordPress roles, plugins, posts, post
-schedules, comments, forms, media, multisite users, redirects, SEO,
-users, autoloaded options, revisions, and themes. Each tool takes the
+users, groups, tickets, CSAT ratings, ticket fields, triggers, and
+views, truck hours of service, detention, inspections, maintenance,
+tolls, fuel cards, and IFTA fuel tax, load boards and dispatch
+schedules, driver qualification files, chat transcripts and LiveChat
+ratings, generic CSV profiling, WooCommerce attributes, reviews,
+carts, coupons, customers, inventory, orders, payments, products,
+refunds, shipping, subscriptions, tax, variations, and webhooks,
+Shopify products, Google Merchant Center feeds, and WordPress roles,
+plugins, posts, post schedules, comments, forms, media, multisite
+users, redirects, SEO, users, autoloaded options, revisions, themes,
+database tables, login activity, and taxonomies. Each tool takes the
 contents of a CSV export, runs a proven audit engine on it, and returns
 a structured JSON report of everything wrong with the data.
 
@@ -44,6 +46,8 @@ no data leaves the process except the report your agent asked for.
 | `audit_fuel_tax` | Audit a quarterly IFTA fuel tax records CSV export for audit triggers before the return goes in. |
 | `audit_livechat_rating` | Audit a LiveChat chat ratings CSV export for overdue bad-rating follow-ups, bad rating clusters, slow first responses with bad ratings, long unrated chats, and good ratings with complaint comments. |
 | `audit_load_board` | Audit a load board CSV export for loads priced below cost per mile, deadhead that pushes the all-in rate below cost, duplicate postings, and stale pickups. |
+| `audit_merchant_feed` | Audit a Google Merchant Center product feed file (TSV or CSV) for the problems that cause disapprovals or limited eligibility: missing required attributes, duplicate ids, bad GTINs, malformed prices, missing brand or identifiers, invalid availability and condition values, broken links, orphan variant groups, expired offers and sale windows, and apparel rows missing gender, age group, color, or size. |
+| `audit_shopify_product` | Audit a Shopify product CSV export (current or legacy headers) offline, before import, for rows Shopify would skip or reject and silent corruptions it accepts without a word, such as duplicate SKUs and compare-at prices below the price. |
 | `audit_support_agent` | Audit a support ticket CSV export for agent performance: slow first replies, slow resolutions, reopens, escalations, and CSAT. |
 | `audit_support_csat` | Analyze a CSAT survey CSV export: averages, per-agent scores, and follow-up flags. |
 | `audit_support_escalation` | Audit a support ticket CSV export for escalation and reopen problems. |
@@ -69,7 +73,9 @@ no data leaves the process except the report your agent asked for.
 | `audit_woo_webhook` | Audit a WooCommerce webhook delivery log CSV export for failed, redirected, duplicated, and missing deliveries. |
 | `audit_wp_autoload` | Audit a WordPress wp_options CSV export for autoload bloat: total size over the 800 KB Site Health threshold, single options over 150 KB, orphaned options, expired transients, stale and empty autoloaded options, and duplicate names. |
 | `audit_wp_comment` | Audit a WordPress comments CSV export for stale unapproved comments, spam patterns, duplicate comments, comments on old posts, authors with no approved comment, and bad data. |
+| `audit_wp_database` | Audit a WordPress database tables CSV export for tables over a size cap, tables with overhead above a cap, MyISAM tables, orphaned tables matching no active plugin, tables with zero rows but size above a cap, tables not optimized in a long time, missing core tables, duplicate table prefixes, and tables whose collation differs from the site default. |
 | `audit_wp_form` | Audit a WordPress form submissions CSV export for spam, link drops, too-fast submissions, duplicates, and unanswered genuine leads. |
+| `audit_wp_login` | Audit a WordPress login activity CSV export for brute-force bursts, credential stuffing, password spraying, success after failures, failures against unknown usernames, admin logins outside business hours, logins from a new IP, and IPs that kept failing after a lockout. |
 | `audit_wp_media` | Audit a WordPress media library CSV export for missing or weak alt text, oversized originals, duplicate files, unused images, and unsupported formats. |
 | `audit_wp_multisite` | Audit a WordPress multisite users CSV export for role-less accounts, admin sprawl, and sites with no administrator. |
 | `audit_wp_plugin_audit` | Audit a WordPress plugin inventory CSV export for stale and abandoned plugins, inactive plugins still installed, plugins tested only up to an old WordPress version, plugins needing a newer PHP, available updates, low install counts, duplicate slugs, and bad data. |
@@ -78,10 +84,14 @@ no data leaves the process except the report your agent asked for.
 | `audit_wp_redirect` | Audit a WordPress redirects CSV mapping. |
 | `audit_wp_revision` | Audit a WordPress post revisions CSV export for posts over a revision cap, revisions older than a retention window, high revision-to-content ratios, revisions by deleted or unknown users, autosave-only bloat on drafts, and posts with revisions but no published version. |
 | `audit_wp_seo` | Audit a WordPress pages CSV export for on-page SEO problems. |
+| `audit_wp_taxonomy` | Audit a WordPress terms CSV export for duplicate slugs, slug collisions, near-duplicate names, category-tag collisions, empty terms, single-post terms, Uncategorized in use, orphaned children, self-parent terms, parent cycles, invalid slugs, whitespace names, deep hierarchies, missing descriptions, and reserved slugs, plus post checks with the posts file. |
 | `audit_wp_theme` | Audit a WordPress theme inventory CSV export for inactive themes, stale themes, available updates, missing parent themes, a lagging tested up to version, a missing fallback theme, duplicate slugs, themes requiring a newer WordPress, and premium or custom themes with no update source. |
 | `audit_wp_user` | Audit a WordPress users CSV export for orphaned admins, stale accounts, the default username admin, multiple roles, and personal emails on admin accounts. |
+| `audit_zendesk_csat` | Audit a Zendesk satisfaction-ratings CSV export for CSAT problems: invalid scores, duplicate ratings, low CSAT or response rate, agent outliers, and bad ratings with no comment, reason, or follow-up. |
 | `audit_zendesk_field` | Audit a Zendesk ticket fields CSV export for dead, duplicate, misconfigured, and over-required fields. |
+| `audit_zendesk_group` | Audit a Zendesk groups CSV export for dead, idle, duplicated, and single-agent groups: groups with zero or no active agents, groups with no tickets inside the idle window, duplicate names, groups with no description, no default group, agents in no group or too many groups, and stale groups. |
 | `audit_zendesk_macro` | Audit a Zendesk macros CSV export for unused, duplicated, and stale macros. |
+| `audit_zendesk_ticket` | Audit a Zendesk tickets CSV export for unassigned, unreplied, reopened, and stuck tickets: tickets with no assignee, no first public reply past the target, solved with no agent reply, reopened after being solved, stuck in pending, solved but not closed, duplicate tickets, and empty or placeholder subjects. |
 | `audit_zendesk_trigger` | Audit a Zendesk triggers and automations CSV export for dead, impossible, looping, and duplicated rules. |
 | `audit_zendesk_user` | Audit a Zendesk end-user CSV export for duplicate users, unverified emails, suspended users with open tickets, and users with no tickets. |
 | `audit_zendesk_view` | Audit a Zendesk views CSV export for dead, duplicate, impossible, and oversized views. |
@@ -158,7 +168,7 @@ Add to `~/.cursor/mcp.json` (or a project `.cursor/mcp.json`):
 }
 ```
 
-Restart the client after saving. The sixty-one `audit_*` tools should
+Restart the client after saving. The sixty-nine `audit_*` tools should
 appear in its tool list.
 
 ## How it works
@@ -182,12 +192,20 @@ CLI's own message.
 The tools return reports to the caller, so anything that writes to a
 file or changes process exit behavior stays out of the schemas:
 
-- `--out` (all sixty-one CLIs): writes the report to a file. The report is
+- `--out` (all sixty-nine CLIs): writes the report to a file. The report is
   already the tool result, so there is nothing for it to do here.
-- `--json` (all sixty-one): always on. The server needs the JSON report.
-- `--check` and `--strict` (all sixty-one): exist to make the CLI exit
+- `--json` (all sixty-nine): always on. The server needs the JSON report.
+- `--check` and `--strict` (all sixty-nine): exist to make the CLI exit
   nonzero when findings exist. A successful audit is a successful tool
-  call here, so they are never passed.
+  call here, so they are never passed. (On wp-taxonomy-doctor,
+  `--strict` also escalates single-post terms to warnings, so that one
+  escalation is not reachable through the tool.)
+- `--format` (merchant-feed-doctor, shopify-product-doctor): the output
+  format selector, the same case as `--json`. JSON is always on.
+- `--fail-on` (merchant-feed-doctor, shopify-product-doctor): the
+  exit-code severity gate, the same case as `--check` and `--strict`.
+  These two CLIs exit 1 on errors by default, so the server always
+  passes `--fail-on never` and a completed audit returns its report.
 - `--version` (several CLIs): prints the CLI version and exits; not
   an audit option.
 - `--breached-out` (zendesk-sla-doctor), `--verdicts-out`
@@ -196,7 +214,11 @@ file or changes process exit behavior stays out of the schemas:
   `--out`.
 
 Every other CLI option is mapped to a tool property with the same
-semantics and the same default.
+semantics and the same default. Options that are on by default in the
+CLI and turned off with a `--no-...` flag (`--apparel-check` and
+`--shipping-check` on merchant-feed-doctor, `--merge-suggest` on
+wp-taxonomy-doctor) are boolean properties that default to true;
+setting one to false passes the `--no-...` form.
 
 ## Privacy
 

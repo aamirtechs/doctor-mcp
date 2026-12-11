@@ -27,6 +27,8 @@ copy the new version of the module from its home repo over the file in
 | `tools/fuel_tax_doctor.py` | https://github.com/aamirtechs/fuel-tax-doctor | `1af26165195d1991a2e76e7e0f3235a9bd0c1e6d` |
 | `tools/livechat_rating_doctor.py` | https://github.com/aamirtechs/livechat-rating-doctor | `ce7d89e3b4e1ef771e50e2fc547cef1fc780f2b7` |
 | `tools/load_board_doctor.py` | https://github.com/aamirtechs/load-board-doctor | `9007a14f1d9c7d1d6f7b1c78ad8bb228af845bd7` |
+| `tools/merchant_feed_doctor.py` | https://github.com/aamirtechs/merchant-feed-doctor | `85d7b5aa27b700144e1f39a46884ecbb7eb1f469` |
+| `tools/shopify_product_doctor.py` | https://github.com/aamirtechs/shopify-product-doctor | `847943dae6ac4f60f58a14232229b39cee1a283b` |
 | `tools/support_agent_doctor.py` | https://github.com/aamirtechs/support-agent-doctor | `05ed12c773b356edb1d12e78ed269856830d8540` |
 | `tools/support_csat_doctor.py` | https://github.com/aamirtechs/support-csat-doctor | `752d7e5771d1e6fa135a6e5b28868a273ccbd416` |
 | `tools/support_escalation_doctor.py` | https://github.com/aamirtechs/support-escalation-doctor | `d7a030189f7864a2be1152f91b3e4aa6bb666083` |
@@ -52,7 +54,9 @@ copy the new version of the module from its home repo over the file in
 | `tools/woo_webhook_doctor.py` | https://github.com/aamirtechs/woo-webhook-doctor | `bd07cd61364aa46453e7ebbe46448470732bf31d` |
 | `tools/wp_autoload_doctor.py` | https://github.com/aamirtechs/wp-autoload-doctor | `079b6b78eda9b9bd0763da7d5dc615b13d11f34f` |
 | `tools/wp_comment_doctor.py` | https://github.com/aamirtechs/wp-comment-doctor | `67be981f4e0c3cbab569833e7c6890053897fa77` |
+| `tools/wp_database_doctor.py` | https://github.com/aamirtechs/wp-database-doctor | `d826f956de30c8880a7361b20846d9bbc2f8e0ac` |
 | `tools/wp_form_doctor.py` | https://github.com/aamirtechs/wp-form-doctor | `bbc43578b8086ddbd6c03879d8cc281c0745c5c5` |
+| `tools/wp_login_doctor.py` | https://github.com/aamirtechs/wp-login-doctor | `19a8210064510ef38c64a204e2968abf8cdf05d8` |
 | `tools/wp_media_doctor.py` | https://github.com/aamirtechs/wp-media-doctor | `5ebdea7a18688c3767eab0b64358e8a974b6c679` |
 | `tools/wp_multisite_doctor.py` | https://github.com/aamirtechs/wp-multisite-doctor | `bb8203095513006a5980a5560ba449ed35bb4da1` |
 | `tools/wp_plugin_audit_doctor.py` | https://github.com/aamirtechs/wp-plugin-audit-doctor | `4719e0cba0e867c1fe50c44720147d25e0ccc2be` |
@@ -61,15 +65,19 @@ copy the new version of the module from its home repo over the file in
 | `tools/wp_redirect_doctor.py` | https://github.com/aamirtechs/wp-redirect-doctor | `44a63352e2e83457383824d6a8a40f434a46b139` |
 | `tools/wp_revision_doctor.py` | https://github.com/aamirtechs/wp-revision-doctor | `48deb4ba151302b69680c4f233dc61eb13dda03f` |
 | `tools/wp_seo_doctor.py` | https://github.com/aamirtechs/wp-seo-doctor | `35739a822410eaa34468b852e73574c318087da2` |
+| `tools/wp_taxonomy_doctor.py` | https://github.com/aamirtechs/wp-taxonomy-doctor | `f92d3e20d04514416f2cb3e204cf66a0a98372b2` |
 | `tools/wp_theme_doctor.py` | https://github.com/aamirtechs/wp-theme-doctor | `0f8458ee13cfd7029585968e69c290934b208489` |
 | `tools/wp_user_doctor.py` | https://github.com/aamirtechs/wp-user-doctor | `6aa3b69d58ecec446cb34e110e6c9419ef818e73` |
+| `tools/zendesk_csat_doctor.py` | https://github.com/aamirtechs/zendesk-csat-doctor | `75180be9275af9b31659fa7032fb2d6e8da1cb60` |
 | `tools/zendesk_field_doctor.py` | https://github.com/aamirtechs/zendesk-field-doctor | `0205b5cdced7d51ff74a1b325d46fcc9b77f31c8` |
+| `tools/zendesk_group_doctor.py` | https://github.com/aamirtechs/zendesk-group-doctor | `fbf8208f2583369e39d3fc794d4412c5b9fa59d1` |
 | `tools/zendesk_macro_doctor.py` | https://github.com/aamirtechs/zendesk-macro-doctor | `c886b7156344f231b2b09f1f511e41b3079d4829` |
+| `tools/zendesk_ticket_doctor.py` | https://github.com/aamirtechs/zendesk-ticket-doctor | `872ac31eae265eba8c8754c816091c62c10539cb` |
 | `tools/zendesk_trigger_doctor.py` | https://github.com/aamirtechs/zendesk-trigger-doctor | `45df88b39d651fd245f46a67db003e4150f26dcc` |
 | `tools/zendesk_user_doctor.py` | https://github.com/aamirtechs/zendesk-user-doctor | `2810a2cc5be24185f0fa06b57377ff0b6a9c36c4` |
 | `tools/zendesk_view_doctor.py` | https://github.com/aamirtechs/zendesk-view-doctor | `e6326a8ff62a79c8adda4fc33b8971a03199e2eb` |
 
-The first fifty-one engines were vendored on 2026-12-08. The ten engines added in 1.2.0 (broker-quickpay, livechat-rating, support-handoff, woo-webhook, wp-autoload, wp-revision, wp-theme, zendesk-field, zendesk-trigger, and zendesk-view) were vendored on 2026-12-11 from fresh clones of the live repos. The head commits above are the source repos'
+The first fifty-one engines were vendored on 2026-12-08. The ten engines added in 1.2.0 (broker-quickpay, livechat-rating, support-handoff, woo-webhook, wp-autoload, wp-revision, wp-theme, zendesk-field, zendesk-trigger, and zendesk-view) were vendored on 2026-12-11 from fresh clones of the live repos. The eight engines added in 1.3.0 (merchant-feed, shopify-product, wp-database, wp-login, wp-taxonomy, zendesk-csat, zendesk-group, and zendesk-ticket) were vendored on 2026-12-11 from fresh clones of the live repos. The head commits above are the source repos'
 `main` heads at vendoring time, recorded with `git ls-remote`. A source
 repo may have moved since; the copy in `tools/` is the version this
 server runs until it is refreshed.

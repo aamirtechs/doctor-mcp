@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.3.0 - 2026-12-11
+
+- Eight new audit tools, for sixty-nine in total, each wrapping a
+  vendored doctor CLI published on GitHub on 2026-12-11 and vendored
+  from a fresh clone of its live repo head (see VENDORED.md):
+  `audit_merchant_feed`, `audit_shopify_product`, `audit_wp_database`,
+  `audit_wp_login`, `audit_wp_taxonomy`, `audit_zendesk_csat`,
+  `audit_zendesk_group`, and `audit_zendesk_ticket`.
+- Tool options mirror each CLI's flags, including the secondary file
+  inputs (the wp-database active plugins file, the wp-login users
+  file, the wp-taxonomy posts file, the zendesk-csat tickets file,
+  and the zendesk-group agents file), passed as file contents, and
+  the default-on boolean checks (merchant-feed apparel and shipping
+  checks, wp-taxonomy merge suggestions) as boolean properties that
+  pass the `--no-...` form when set to false. File-output and
+  exit-code flags (`--out`, `--check`, `--strict`) remain unexposed,
+  as do the merchant-feed and shopify-product `--format` output
+  selector and `--fail-on` exit-code gate; the server always passes
+  `--fail-on never` to those two CLIs, which exit 1 on errors by
+  default, so a completed audit returns its report.
+- Test suite extended: every new tool is compared against its
+  vendored CLI on its sample file, so all sixty-nine tools are
+  covered. The shopify-product, wp-taxonomy, and zendesk-csat
+  comparisons ignore only the report's `file` field, and the
+  merchant-feed comparison only `summary.file`, which embed the
+  input path the server necessarily runs as a temporary file.
+
 ## 1.2.0 - 2026-12-11
 
 - Ten new audit tools, for sixty-one in total, each wrapping a vendored

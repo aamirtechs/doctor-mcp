@@ -17,7 +17,7 @@ import sys
 import tempfile
 
 SERVER_NAME = "doctor-mcp"
-SERVER_VERSION = "1.2.0"
+SERVER_VERSION = "1.3.0"
 SUPPORTED_PROTOCOL_VERSIONS = ("2024-11-05", "2025-03-26")
 DEFAULT_PROTOCOL_VERSION = "2025-03-26"
 
@@ -29,8 +29,12 @@ TOOLS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools")
 # Each entry maps a tool name to its vendored module and its options. An
 # option entry is (property name, CLI flag, kind, schema fragment), where
 # kind is "value" (pass flag plus value), "flag" (pass the flag only when
-# the boolean value is true), or "users_file" / "file" (the value is file
-# text written to a second temporary file whose path is passed).
+# the boolean value is true), "no_flag" (the boolean defaults to true in
+# the CLI, so pass the --no-... flag only when the value is false), or
+# "users_file" / "file" (the value is file text written to a second
+# temporary file whose path is passed). A tool may also carry
+# "fixed_args": arguments always passed and never exposed, used to turn
+# off exit-code behavior that is on by default in the CLI.
 # ---------------------------------------------------------------------------
 
 _CSV_PROP = {
@@ -505,6 +509,59 @@ TOOLS = [
         ],
     },
     {
+        "name": 'audit_merchant_feed',
+        "module": 'merchant_feed_doctor.py',
+        "description": (
+            'Audit a Google Merchant Center product feed file (TSV or CSV) '
+            'for the problems that cause disapprovals or limited '
+            'eligibility: missing required attributes, duplicate ids, bad '
+            'GTINs, malformed prices, missing brand or identifiers, '
+            'invalid availability and condition values, broken links, '
+            'orphan variant groups, expired offers and sale windows, and '
+            'apparel rows missing gender, age group, color, or size. Pass '
+            'the feed file contents as csv. Returns the full audit report '
+            'as JSON.'
+        ),
+        "fixed_args": ["--fail-on", "never"],
+        "options": [
+            ('delimiter', '--delimiter', "value",
+             {"type": "string", "enum": ["auto", "tab", "comma", "semicolon"],
+              "description": 'Feed delimiter. Auto means tab wins if the header line contains a tab, else comma.',
+              "default": 'auto'}),
+            ('today', '--today', "value",
+             _str_prop('Date for expiry and sale window checks, as YYYY-MM-DD. Default: system date.')),
+            ('apparel_check', '--no-apparel-check', "no_flag",
+             {"type": "boolean", "description": 'Check apparel attributes. Set false to skip the apparel attribute check.', "default": True}),
+            ('shipping_check', '--no-shipping-check', "no_flag",
+             {"type": "boolean", "description": 'Check shipping presence. Set false to skip the shipping check, for merchants who set shipping in account settings.', "default": True}),
+            ('max_examples', '--max-examples', "value",
+             _int_prop('Example findings per check code in text mode.', 3)),
+            ('verbose', '--verbose', "flag",
+             {"type": "boolean", "description": 'Expand summarized warnings (no additional images, missing shipping) into per-row findings.', "default": False}),
+        ],
+    },
+    {
+        "name": 'audit_shopify_product',
+        "module": 'shopify_product_doctor.py',
+        "description": (
+            'Audit a Shopify product CSV export (current or legacy '
+            'headers) offline, before import, for rows Shopify would skip '
+            'or reject and silent corruptions it accepts without a word, '
+            'such as duplicate SKUs and compare-at prices below the '
+            'price. Pass the CSV export contents as csv. Returns the '
+            'full audit report as JSON.'
+        ),
+        "fixed_args": ["--fail-on", "never"],
+        "options": [
+            ('active_only', '--active-only', "flag",
+             {"type": "boolean", "description": 'Narrow missing barcode, zero price, no image and Google category warnings to active published products.', "default": False}),
+            ('verbose', '--verbose', "flag",
+             {"type": "boolean", "description": 'Expand summarized warnings into per-row findings.', "default": False}),
+            ('max_examples', '--max-examples', "value",
+             _int_prop('Example handles per check code in text mode.', 3)),
+        ],
+    },
+    {
         "name": 'audit_support_agent',
         "module": 'support_agent_doctor.py',
         "description": (
@@ -948,6 +1005,33 @@ TOOLS = [
         ],
     },
     {
+        "name": 'audit_wp_database',
+        "module": 'wp_database_doctor.py',
+        "description": (
+            'Audit a WordPress database tables CSV export for tables over '
+            'a size cap, tables with overhead above a cap, MyISAM tables, '
+            'orphaned tables matching no active plugin, tables with zero '
+            'rows but size above a cap, tables not optimized in a long '
+            'time, missing core tables, duplicate table prefixes, and '
+            'tables whose collation differs from the site default. Pass '
+            'the CSV export contents as csv. Returns the full audit '
+            'report as JSON.'
+        ),
+        "options": [
+            ('max_table_mb', '--max-table-mb', "value",
+             _num_prop('Total size in MB above which a table counts as oversized.', 100)),
+            ('max_overhead_mb', '--max-overhead-mb', "value",
+             _num_prop('Overhead in MB above which a table counts as having too much overhead.', 10)),
+            ('stale_days', '--stale-days', "value",
+             _int_prop('Days since the last optimization after which a table counts as stale.', 180)),
+            ('active_plugins_file', '--active-plugins', 'file',
+             _str_prop('File listing the active plugins, one per line, used for the orphaned tables check.')),
+            ('site_collation', '--site-collation', "value",
+             {"type": "string", "description": 'Site collation every table is compared against.', "default": 'utf8mb4_unicode_ci'}),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
         "name": 'audit_wp_form',
         "module": 'wp_form_doctor.py',
         "description": (
@@ -971,6 +1055,35 @@ TOOLS = [
              _int_prop('The burst window in hours.', 24)),
             ('spam_phrases_file', '--spam-phrases-file', 'file',
              _str_prop('UTF-8 file of extra spam phrases, one per line; blanks and # comments ignored.')),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_wp_login',
+        "module": 'wp_login_doctor.py',
+        "description": (
+            'Audit a WordPress login activity CSV export for brute-force '
+            'bursts, credential stuffing, password spraying, success '
+            'after failures, failures against unknown usernames, admin '
+            'logins outside business hours, logins from a new IP, and '
+            'IPs that kept failing after a lockout. Pass the CSV export '
+            'contents as csv. Returns the full audit report as JSON.'
+        ),
+        "options": [
+            ('burst_count', '--burst-count', "value",
+             _int_prop('Failures from one IP inside the burst window that count as a brute-force burst.', 10)),
+            ('burst_minutes', '--burst-minutes', "value",
+             _int_prop('Minutes in the brute-force and credential stuffing window.', 60)),
+            ('stuffing_users', '--stuffing-users', "value",
+             _int_prop('Distinct usernames tried by one IP inside the burst window that count as credential stuffing.', 5)),
+            ('spray_ips', '--spray-ips', "value",
+             _int_prop('Distinct IPs trying one username inside the spray window that count as password spraying.', 5)),
+            ('spray_hours', '--spray-hours', "value",
+             _int_prop('Hours in the password spraying window.', 24)),
+            ('users_file', '--users-file', 'file',
+             _str_prop('File of real usernames, one per line; without it only the built-in probe names are flagged as unknown usernames.')),
+            ('business_hours', '--business-hours', "value",
+             {"type": "string", "description": 'Business hours as HH:MM-HH:MM, for the admin login check.', "default": '08:00-18:00'}),
             ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
         ],
     },
@@ -1137,6 +1250,39 @@ TOOLS = [
         ],
     },
     {
+        "name": 'audit_wp_taxonomy',
+        "module": 'wp_taxonomy_doctor.py',
+        "description": (
+            'Audit a WordPress terms CSV export for duplicate slugs, '
+            'slug collisions, near-duplicate names, category-tag '
+            'collisions, empty terms, single-post terms, Uncategorized '
+            'in use, orphaned children, self-parent terms, parent '
+            'cycles, invalid slugs, whitespace names, deep hierarchies, '
+            'missing descriptions, and reserved slugs, plus post checks '
+            'with the posts file. Pass the CSV export contents as csv. '
+            'Returns the full audit report as JSON.'
+        ),
+        "options": [
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+            ('posts_file', '--posts', 'file',
+             _str_prop('Optional posts CSV (post_id, post_title, categories, tags) enabling the over-tagged, over-categorized, and uncategorized-only post checks.')),
+            ('taxonomy', '--taxonomy', 'value',
+             _str_prop('Audit only one taxonomy, for example post_tag. Default: all.')),
+            ('max_tags', '--max-tags', "value",
+             _int_prop('Tags per post above which a post counts as over-tagged.', 10)),
+            ('max_categories', '--max-categories', "value",
+             _int_prop('Categories per post above which a post counts as over-categorized.', 3)),
+            ('max_depth', '--max-depth', "value",
+             _int_prop('Depth in edges from top-level above which a term counts as too deep.', 3)),
+            ('empty_error', '--empty-error', "flag",
+             {"type": "boolean", "description": 'Escalate empty terms to errors.', "default": False}),
+            ('require_descriptions', '--require-descriptions', "flag",
+             {"type": "boolean", "description": 'Escalate missing category descriptions to warnings.', "default": False}),
+            ('merge_suggest', '--no-merge-suggest', "no_flag",
+             {"type": "boolean", "description": 'Print the merge groups table. Set false to hide the merge groups table.', "default": True}),
+        ],
+    },
+    {
         "name": 'audit_wp_theme',
         "module": 'wp_theme_doctor.py',
         "description": (
@@ -1176,6 +1322,44 @@ TOOLS = [
         ],
     },
     {
+        "name": 'audit_zendesk_csat',
+        "module": 'zendesk_csat_doctor.py',
+        "description": (
+            'Audit a Zendesk satisfaction-ratings CSV export for CSAT '
+            'problems: invalid scores, duplicate ratings, low CSAT or '
+            'response rate, agent outliers, and bad ratings with no '
+            'comment, reason, or follow-up. Pass the CSV export contents '
+            'as csv. Returns the full audit report as JSON.'
+        ),
+        "options": [
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+            ('min_ratings', '--min-ratings', "value",
+             _int_prop('Fewer than this many rated tickets is a small sample.', 10)),
+            ('csat_warn', '--csat-warn', "value",
+             _num_prop('Warn when team CSAT is below this percent.', 85)),
+            ('csat_error', '--csat-error', "value",
+             _num_prop('Error when team CSAT is below this percent.', 70)),
+            ('response_warn', '--response-warn', "value",
+             _num_prop('Warn when the response rate is below this percent.', 20)),
+            ('response_error', '--response-error', "value",
+             _num_prop('Error when the response rate is below this percent.', 10)),
+            ('agent_min', '--agent-min', "value",
+             _int_prop('An assignee needs at least this many rated tickets to be an outlier.', 10)),
+            ('agent_gap', '--agent-gap', "value",
+             _num_prop('An assignee this many CSAT points below the team is an outlier.', 15)),
+            ('bad_comment_warn', '--bad-comment-warn', "value",
+             _num_prop('Warn when more than this percent of bad ratings have no comment.', 50)),
+            ('group_by', '--group-by', "value",
+             {"type": "string", "enum": ["assignee", "group", "channel", "tag"],
+              "description": 'Field the group-concentration check groups by.',
+              "default": 'assignee'}),
+            ('tickets_file', '--tickets', 'file',
+             _str_prop('Optional tickets CSV (ticket_id, status, last_reply_at, reopened_at) for the bad-no-followup check.')),
+            ('scale_map', '--scale-map', 'value',
+             _str_prop('Map numeric scores, for example 1-3:bad,4-5:good.')),
+        ],
+    },
+    {
         "name": 'audit_zendesk_field',
         "module": 'zendesk_field_doctor.py',
         "description": (
@@ -1188,6 +1372,30 @@ TOOLS = [
              _num_prop('A field filled on less than this percent of sampled tickets is low fill.', 5)),
             ('max_required', '--max-required', "value",
              _int_prop('A form with more required-to-solve fields than this is over the limit.', 2)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_zendesk_group',
+        "module": 'zendesk_group_doctor.py',
+        "description": (
+            'Audit a Zendesk groups CSV export for dead, idle, '
+            'duplicated, and single-agent groups: groups with zero or '
+            'no active agents, groups with no tickets inside the idle '
+            'window, duplicate names, groups with no description, no '
+            'default group, agents in no group or too many groups, and '
+            'stale groups. Pass the CSV export contents as csv. Returns '
+            'the full audit report as JSON.'
+        ),
+        "options": [
+            ('idle_days', '--idle-days', "value",
+             _int_prop('A group with no tickets for more than this many days is idle.', 90)),
+            ('stale_days', '--stale-days', "value",
+             _int_prop('A group not updated for more than this many days is stale.', 365)),
+            ('max_groups', '--max-groups', "value",
+             _int_prop('An agent in more groups than this is spread too thin.', 5)),
+            ('agents_file', '--agents-file', 'file',
+             _str_prop('Text file listing the agents that currently exist, one per line.')),
             ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
         ],
     },
@@ -1210,6 +1418,30 @@ TOOLS = [
              _int_prop('A macro last used more than this many days ago is unused.', 90)),
             ('min_uses', '--min-uses', "value",
              _int_prop('A macro used fewer times than this is low use.', 5)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_zendesk_ticket',
+        "module": 'zendesk_ticket_doctor.py',
+        "description": (
+            'Audit a Zendesk tickets CSV export for unassigned, '
+            'unreplied, reopened, and stuck tickets: tickets with no '
+            'assignee, no first public reply past the target, solved '
+            'with no agent reply, reopened after being solved, stuck in '
+            'pending, solved but not closed, duplicate tickets, and '
+            'empty or placeholder subjects. Pass the CSV export '
+            'contents as csv. Returns the full audit report as JSON.'
+        ),
+        "options": [
+            ('first_reply_hours', '--first-reply-hours', "value",
+             _int_prop('A ticket with no first public reply more than this many hours after creation is late.', 4)),
+            ('pending_days', '--pending-days', "value",
+             _int_prop('A ticket pending, or open with no agent reply, for more than this many days is stuck.', 7)),
+            ('stale_days', '--stale-days', "value",
+             _int_prop('A ticket solved for more than this many days without being closed is stale.', 30)),
+            ('dup_days', '--dup-days', "value",
+             _int_prop('Two tickets from the same requester with the same subject within this many days are duplicates.', 7)),
             ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
         ],
     },
@@ -1376,12 +1608,16 @@ def run_audit(tool, arguments):
             csv_path = handle.name
         tmp_paths.append(csv_path)
         command = [sys.executable, module_path, csv_path, "--json"]
+        command += tool.get("fixed_args", [])
         for prop_name, flag, kind, _schema in tool["options"]:
             if prop_name not in arguments:
                 continue
             value = arguments[prop_name]
             if kind == "flag":
                 if value:
+                    command += [flag]
+            elif kind == "no_flag":
+                if not value:
                     command += [flag]
             elif kind in ("users_file", "file"):
                 with tempfile.NamedTemporaryFile(

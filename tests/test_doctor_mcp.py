@@ -78,6 +78,12 @@ TOOL_SAMPLES = {
     'audit_load_board': (
         'load_board_doctor.py',
         'load-board-doctor/examples/sample.csv'),
+    'audit_merchant_feed': (
+        'merchant_feed_doctor.py',
+        'merchant-feed-doctor/samples/sample.tsv'),
+    'audit_shopify_product': (
+        'shopify_product_doctor.py',
+        'shopify-product-doctor/samples/sample.csv'),
     'audit_support_agent': (
         'support_agent_doctor.py',
         'support-agent-doctor/examples/tickets.csv'),
@@ -153,9 +159,15 @@ TOOL_SAMPLES = {
     'audit_wp_comment': (
         'wp_comment_doctor.py',
         'wp-comment-doctor/examples/comments.csv'),
+    'audit_wp_database': (
+        'wp_database_doctor.py',
+        'wp-database-doctor/examples/sample.csv'),
     'audit_wp_form': (
         'wp_form_doctor.py',
         'wp-form-doctor/examples/submissions.csv'),
+    'audit_wp_login': (
+        'wp_login_doctor.py',
+        'wp-login-doctor/examples/sample.csv'),
     'audit_wp_media': (
         'wp_media_doctor.py',
         'wp-media-doctor/examples/media.csv'),
@@ -180,18 +192,30 @@ TOOL_SAMPLES = {
     'audit_wp_seo': (
         'wp_seo_doctor.py',
         'wp-seo-doctor/examples/pages.csv'),
+    'audit_wp_taxonomy': (
+        'wp_taxonomy_doctor.py',
+        'wp-taxonomy-doctor/examples/sample.csv'),
     'audit_wp_theme': (
         'wp_theme_doctor.py',
         'wp-theme-doctor/examples/themes.csv'),
     'audit_wp_user': (
         'wp_user_doctor.py',
         'wp-user-doctor/examples/users.csv'),
+    'audit_zendesk_csat': (
+        'zendesk_csat_doctor.py',
+        'zendesk-csat-doctor/examples/sample.csv'),
     'audit_zendesk_field': (
         'zendesk_field_doctor.py',
         'zendesk-field-doctor/examples/sample.csv'),
+    'audit_zendesk_group': (
+        'zendesk_group_doctor.py',
+        'zendesk-group-doctor/examples/sample.csv'),
     'audit_zendesk_macro': (
         'zendesk_macro_doctor.py',
         'zendesk-macro-doctor/examples/macros.csv'),
+    'audit_zendesk_ticket': (
+        'zendesk_ticket_doctor.py',
+        'zendesk-ticket-doctor/examples/sample.csv'),
     'audit_zendesk_trigger': (
         'zendesk_trigger_doctor.py',
         'zendesk-trigger-doctor/examples/sample.csv'),
@@ -289,7 +313,7 @@ class DoctorMcpTest(unittest.TestCase):
         result = self.init_response["result"]
         self.assertEqual(result["protocolVersion"], "2025-03-26")
         self.assertEqual(result["serverInfo"],
-                         {"name": "doctor-mcp", "version": "1.2.0"})
+                         {"name": "doctor-mcp", "version": "1.3.0"})
         self.assertIn("tools", result["capabilities"])
 
     def test_initialize_echoes_older_supported_version(self):
@@ -333,7 +357,7 @@ class DoctorMcpTest(unittest.TestCase):
         tools = response["result"]["tools"]
         self.assertEqual([t["name"] for t in tools],
                          list(TOOL_SAMPLES.keys()))
-        self.assertEqual(len(tools), 61)
+        self.assertEqual(len(tools), 69)
         for tool in tools:
             schema = tool["inputSchema"]
             self.assertEqual(schema["type"], "object")
@@ -353,7 +377,14 @@ class DoctorMcpTest(unittest.TestCase):
                 response = self.client.call_tool(name, {"csv": csv_text})
                 result = response["result"]
                 self.assertFalse(result["isError"], result)
-                expected = run_cli_direct(module, sample_path)
+                # merchant-feed-doctor and shopify-product-doctor exit
+                # 1 on errors by default, so run them the way the
+                # server does, with the exit-code gate turned off.
+                extra = (("--fail-on", "never")
+                         if name in ("audit_merchant_feed",
+                                     "audit_shopify_product") else ())
+                expected = run_cli_direct(module, sample_path,
+                                          extra_args=extra)
                 actual = result["structuredContent"]
                 if name == "audit_csv_data":
                     # csv-data-doctor embeds the input path in its
@@ -363,6 +394,24 @@ class DoctorMcpTest(unittest.TestCase):
                     actual.pop("file", None)
                     expected = dict(expected)
                     expected.pop("file", None)
+                if name in ("audit_shopify_product",
+                            "audit_wp_taxonomy",
+                            "audit_zendesk_csat"):
+                    # These CLIs embed the input path in the report's
+                    # file field, the same case as csv-data-doctor.
+                    actual = dict(actual)
+                    actual.pop("file", None)
+                    expected = dict(expected)
+                    expected.pop("file", None)
+                if name == "audit_merchant_feed":
+                    # merchant-feed-doctor embeds the input path in
+                    # summary.file, the same case nested one level.
+                    actual = dict(actual)
+                    actual["summary"] = dict(actual["summary"])
+                    actual["summary"].pop("file", None)
+                    expected = dict(expected)
+                    expected["summary"] = dict(expected["summary"])
+                    expected["summary"].pop("file", None)
                 if name == "audit_woo_webhook":
                     # woo-webhook-doctor embeds the input path in its
                     # report's source field, the same case as above.
