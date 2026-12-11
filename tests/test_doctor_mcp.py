@@ -45,6 +45,9 @@ TOOL_SAMPLES = {
     'audit_broker_credit': (
         'broker_credit_doctor.py',
         'broker-credit-doctor/examples/invoices.csv'),
+    'audit_broker_quickpay': (
+        'broker_quickpay_doctor.py',
+        'broker-quickpay-doctor/examples/sample.csv'),
     'audit_carrier_insurance': (
         'carrier_insurance_doctor.py',
         'carrier-insurance-doctor/examples/sample.csv'),
@@ -69,6 +72,9 @@ TOOL_SAMPLES = {
     'audit_fuel_tax': (
         'fuel_tax_doctor.py',
         'fuel-tax-doctor/examples/fuel-tax.csv'),
+    'audit_livechat_rating': (
+        'livechat_rating_doctor.py',
+        'livechat-rating-doctor/examples/sample.csv'),
     'audit_load_board': (
         'load_board_doctor.py',
         'load-board-doctor/examples/sample.csv'),
@@ -81,6 +87,9 @@ TOOL_SAMPLES = {
     'audit_support_escalation': (
         'support_escalation_doctor.py',
         'support-escalation-doctor/examples/tickets.csv'),
+    'audit_support_handoff': (
+        'support_handoff_doctor.py',
+        'support-handoff-doctor/examples/handoffs.csv'),
     'audit_support_knowledge': (
         'support_knowledge_doctor.py',
         'support-knowledge-doctor/examples/articles.csv'),
@@ -135,6 +144,12 @@ TOOL_SAMPLES = {
     'audit_woo_variation': (
         'woo_variation_doctor.py',
         'woo-variation-doctor/examples/variations.csv'),
+    'audit_woo_webhook': (
+        'woo_webhook_doctor.py',
+        'woo-webhook-doctor/examples/sample.csv'),
+    'audit_wp_autoload': (
+        'wp_autoload_doctor.py',
+        'wp-autoload-doctor/examples/options.csv'),
     'audit_wp_comment': (
         'wp_comment_doctor.py',
         'wp-comment-doctor/examples/comments.csv'),
@@ -159,18 +174,33 @@ TOOL_SAMPLES = {
     'audit_wp_redirect': (
         'wp_redirect_doctor.py',
         'wp-redirect-doctor/examples/redirects.csv'),
+    'audit_wp_revision': (
+        'wp_revision_doctor.py',
+        'wp-revision-doctor/examples/revisions.csv'),
     'audit_wp_seo': (
         'wp_seo_doctor.py',
         'wp-seo-doctor/examples/pages.csv'),
+    'audit_wp_theme': (
+        'wp_theme_doctor.py',
+        'wp-theme-doctor/examples/themes.csv'),
     'audit_wp_user': (
         'wp_user_doctor.py',
         'wp-user-doctor/examples/users.csv'),
+    'audit_zendesk_field': (
+        'zendesk_field_doctor.py',
+        'zendesk-field-doctor/examples/sample.csv'),
     'audit_zendesk_macro': (
         'zendesk_macro_doctor.py',
         'zendesk-macro-doctor/examples/macros.csv'),
+    'audit_zendesk_trigger': (
+        'zendesk_trigger_doctor.py',
+        'zendesk-trigger-doctor/examples/sample.csv'),
     'audit_zendesk_user': (
         'zendesk_user_doctor.py',
         'zendesk-user-doctor/examples/users.csv'),
+    'audit_zendesk_view': (
+        'zendesk_view_doctor.py',
+        'zendesk-view-doctor/examples/sample.csv'),
 }
 
 
@@ -259,7 +289,7 @@ class DoctorMcpTest(unittest.TestCase):
         result = self.init_response["result"]
         self.assertEqual(result["protocolVersion"], "2025-03-26")
         self.assertEqual(result["serverInfo"],
-                         {"name": "doctor-mcp", "version": "1.1.0"})
+                         {"name": "doctor-mcp", "version": "1.2.0"})
         self.assertIn("tools", result["capabilities"])
 
     def test_initialize_echoes_older_supported_version(self):
@@ -303,7 +333,7 @@ class DoctorMcpTest(unittest.TestCase):
         tools = response["result"]["tools"]
         self.assertEqual([t["name"] for t in tools],
                          list(TOOL_SAMPLES.keys()))
-        self.assertEqual(len(tools), 51)
+        self.assertEqual(len(tools), 61)
         for tool in tools:
             schema = tool["inputSchema"]
             self.assertEqual(schema["type"], "object")
@@ -333,6 +363,13 @@ class DoctorMcpTest(unittest.TestCase):
                     actual.pop("file", None)
                     expected = dict(expected)
                     expected.pop("file", None)
+                if name == "audit_woo_webhook":
+                    # woo-webhook-doctor embeds the input path in its
+                    # report's source field, the same case as above.
+                    actual = dict(actual)
+                    actual.pop("source", None)
+                    expected = dict(expected)
+                    expected.pop("source", None)
                 self.assertEqual(actual, expected)
                 self.assertEqual(
                     json.loads(result["content"][0]["text"]),

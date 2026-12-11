@@ -17,7 +17,7 @@ import sys
 import tempfile
 
 SERVER_NAME = "doctor-mcp"
-SERVER_VERSION = "1.1.0"
+SERVER_VERSION = "1.2.0"
 SUPPORTED_PROTOCOL_VERSIONS = ("2024-11-05", "2025-03-26")
 DEFAULT_PROTOCOL_VERSION = "2025-03-26"
 
@@ -293,6 +293,25 @@ TOOLS = [
         ],
     },
     {
+        "name": 'audit_broker_quickpay',
+        "module": 'broker_quickpay_doctor.py',
+        "description": (
+            'Audit a broker payment and quick-pay CSV export for quick-pay '
+            'fees above a cap, loads where quick pay cost more than '
+            'factoring, invoices paid after standard terms with no quick '
+            'pay, duplicate payments, quick-pay fees on factored invoices, '
+            'and bad data. Pass the CSV export contents as csv. Returns the '
+            'full audit report as JSON.'
+        ),
+        "options": [
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+            ('fee_cap', '--fee-cap', "value",
+             _num_prop('Quick-pay fee percent above which a load is flagged.', 3)),
+            ('factor_rate', '--factor-rate', "value",
+             _num_prop('Factoring rate percent used for the quick-pay versus factoring comparison.', 3)),
+        ],
+    },
+    {
         "name": 'audit_carrier_insurance',
         "module": 'carrier_insurance_doctor.py',
         "description": (
@@ -447,6 +466,28 @@ TOOLS = [
         ],
     },
     {
+        "name": 'audit_livechat_rating',
+        "module": 'livechat_rating_doctor.py',
+        "description": (
+            'Audit a LiveChat chat ratings CSV export for overdue '
+            'bad-rating follow-ups, bad rating clusters, slow first '
+            'responses with bad ratings, long unrated chats, and good '
+            'ratings with complaint comments. Pass the CSV export contents '
+            'as csv. Returns the full audit report as JSON.'
+        ),
+        "options": [
+            ('followup_days', '--followup-days', "value",
+             _int_prop('A bad rating older than this many days with no follow-up note is overdue.', 1)),
+            ('min_duration', '--min-duration', "value",
+             _int_prop('An unrated chat longer than this many seconds is flagged.', 600)),
+            ('slow_response', '--slow-response', "value",
+             _int_prop('A first response slower than this many seconds counts as slow.', 300)),
+            ('cluster_min', '--cluster-min', "value",
+             _int_prop('An agent or group with at least this many bad ratings counts as a cluster.', 3)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
         "name": 'audit_load_board',
         "module": 'load_board_doctor.py',
         "description": (
@@ -527,6 +568,23 @@ TOOLS = [
              _int_prop('Most escalations allowed per ticket.', 2)),
             ('escalation_hours', '--escalation-hours', "value",
              _int_prop('A first escalation later than this many hours after opening is slow.', 24)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_support_handoff',
+        "module": 'support_handoff_doctor.py',
+        "description": (
+            'Audit a support ticket transfer log CSV for excessive '
+            'transfers, group bounces, reopens after handoff, transfers '
+            'before a first reply, and missing handoff notes. Pass the CSV '
+            'export contents as csv. Returns the full audit report as JSON.'
+        ),
+        "options": [
+            ('max_transfers', '--max-transfers', "value",
+             _int_prop('Most transfers allowed before a ticket is flagged as excessive.', 2)),
+            ('reopen_days', '--reopen-days', "value",
+             _int_prop('A reopen within this many days of resolution counts as a reopen after handoff.', 7)),
             ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
         ],
     },
@@ -829,6 +887,48 @@ TOOLS = [
         ],
     },
     {
+        "name": 'audit_woo_webhook',
+        "module": 'woo_webhook_doctor.py',
+        "description": (
+            'Audit a WooCommerce webhook delivery log CSV export for '
+            'failed, redirected, duplicated, and missing deliveries. Pass '
+            'the CSV export contents as csv. Returns the full audit report '
+            'as JSON.'
+        ),
+        "options": [
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+            ('orders_file', '--orders', 'file',
+             _str_prop('File of expected order ids, one per line, or a CSV with an Order ID column, used to flag missing deliveries.')),
+            ('fail_streak', '--fail-streak', "value",
+             _int_prop('A failure count above this is an error.', 5)),
+            ('idle_days', '--idle-days', "value",
+             _int_prop('Days with no delivery before a webhook counts as idle.', 30)),
+        ],
+    },
+    {
+        "name": 'audit_wp_autoload',
+        "module": 'wp_autoload_doctor.py',
+        "description": (
+            'Audit a WordPress wp_options CSV export for autoload bloat: '
+            'total size over the 800 KB Site Health threshold, single '
+            'options over 150 KB, orphaned options, expired transients, '
+            'stale and empty autoloaded options, and duplicate names. Pass '
+            'the CSV export contents as csv. Returns the full audit report '
+            'as JSON.'
+        ),
+        "options": [
+            ('max_total_kb', '--max-total-kb', "value",
+             _int_prop('Total autoloaded size over this many KB is flagged.', 800)),
+            ('max_option_kb', '--max-option-kb', "value",
+             _int_prop('A single autoloaded option over this many KB is flagged.', 150)),
+            ('stale_days', '--stale-days', "value",
+             _int_prop('An autoloaded option not updated in more than this many days is flagged as stale.', 365)),
+            ('active_plugins_file', '--active-plugins', 'file',
+             _str_prop('Text file with one active plugin slug per line, used for the orphaned option check.')),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
         "name": 'audit_wp_comment',
         "module": 'wp_comment_doctor.py',
         "description": (
@@ -990,6 +1090,27 @@ TOOLS = [
         ],
     },
     {
+        "name": 'audit_wp_revision',
+        "module": 'wp_revision_doctor.py',
+        "description": (
+            'Audit a WordPress post revisions CSV export for posts over a '
+            'revision cap, revisions older than a retention window, high '
+            'revision-to-content ratios, revisions by deleted or unknown '
+            'users, autosave-only bloat on drafts, and posts with revisions '
+            'but no published version. Pass the CSV export contents as csv. '
+            'Returns the full audit report as JSON.'
+        ),
+        "options": [
+            ('max_revisions', '--max-revisions', "value",
+             _int_prop('A post with more revisions than this is flagged as over the cap.', 10)),
+            ('retention_days', '--retention-days', "value",
+             _int_prop('Revisions older than this many days are flagged as stale.', 365)),
+            ('ratio_limit', '--ratio-limit', "value",
+             _num_prop('A published post with more revisions per 100 words than this is flagged.', 3)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
         "name": 'audit_wp_seo',
         "module": 'wp_seo_doctor.py',
         "description": (
@@ -1016,6 +1137,28 @@ TOOLS = [
         ],
     },
     {
+        "name": 'audit_wp_theme',
+        "module": 'wp_theme_doctor.py',
+        "description": (
+            'Audit a WordPress theme inventory CSV export for inactive '
+            'themes, stale themes, available updates, missing parent '
+            'themes, a lagging tested up to version, a missing fallback '
+            'theme, duplicate slugs, themes requiring a newer WordPress, '
+            'and premium or custom themes with no update source. Pass the '
+            'CSV export contents as csv. Returns the full audit report as '
+            'JSON.'
+        ),
+        "options": [
+            ('stale_months', '--stale-months', "value",
+             _int_prop('A theme not updated in more than this many months is flagged as stale.', 12)),
+            ('wp_version', '--wp-version', "value",
+             {"type": "string", "description": 'Installed WordPress version, used for the tested up to and requires checks.', "default": '7.1'}),
+            ('allow_inactive', '--allow-inactive', "value",
+             _int_prop('Inactive themes allowed beyond the active theme, its parent, and one default fallback theme.', 1)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
         "name": 'audit_wp_user',
         "module": 'wp_user_doctor.py',
         "description": (
@@ -1030,6 +1173,22 @@ TOOLS = [
             ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
             ('max_admins', '--max-admins', "value",
              _int_prop('Maximum administrator accounts before a warning.', 3)),
+        ],
+    },
+    {
+        "name": 'audit_zendesk_field',
+        "module": 'zendesk_field_doctor.py',
+        "description": (
+            'Audit a Zendesk ticket fields CSV export for dead, duplicate, '
+            'misconfigured, and over-required fields. Pass the CSV export '
+            'contents as csv. Returns the full audit report as JSON.'
+        ),
+        "options": [
+            ('min_fill', '--min-fill', "value",
+             _num_prop('A field filled on less than this percent of sampled tickets is low fill.', 5)),
+            ('max_required', '--max-required', "value",
+             _int_prop('A form with more required-to-solve fields than this is over the limit.', 2)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
         ],
     },
     {
@@ -1055,6 +1214,26 @@ TOOLS = [
         ],
     },
     {
+        "name": 'audit_zendesk_trigger',
+        "module": 'zendesk_trigger_doctor.py',
+        "description": (
+            'Audit a Zendesk triggers and automations CSV export for dead, '
+            'impossible, looping, and duplicated rules. Pass the CSV export '
+            'contents as csv. Returns the full audit report as JSON.'
+        ),
+        "options": [
+            ('deleted_file', '--deleted-file', 'file',
+             _str_prop('Text file with one deleted custom field or group name per line, used to flag rules referencing a deleted field or group.')),
+            ('idle_days', '--idle-days', "value",
+             _int_prop('A rule last fired more than this many days ago is idle.', 90)),
+            ('min_fires', '--min-fires', "value",
+             _int_prop('A rule fired fewer times than this is low fires.', 1)),
+            ('max_actions', '--max-actions', "value",
+             _int_prop('A rule with more actions than this has too many actions.', 5)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
         "name": 'audit_zendesk_user',
         "module": 'zendesk_user_doctor.py',
         "description": (
@@ -1068,6 +1247,28 @@ TOOLS = [
              _int_prop('A user with no tickets older than this many days counts as abandoned.', 90)),
             ('unverified_error', '--unverified-error', "flag",
              {"type": "boolean", "description": 'Treat every unverified email as an error, not just ones with open tickets.', "default": False}),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_zendesk_view',
+        "module": 'zendesk_view_doctor.py',
+        "description": (
+            'Audit a Zendesk views CSV export for dead, duplicate, '
+            'impossible, and oversized views. Pass the CSV export contents '
+            'as csv. Returns the full audit report as JSON.'
+        ),
+        "options": [
+            ('idle_days', '--idle-days', "value",
+             _int_prop('A view last used more than this many days ago is idle.', 180)),
+            ('max_tickets', '--max-tickets', "value",
+             _int_prop('A view returning more tickets than this is oversized.', 1000)),
+            ('groups_file', '--groups-file', 'file',
+             _str_prop('Text file listing the groups that currently exist, one per line.')),
+            ('fields_file', '--fields-file', 'file',
+             _str_prop('Text file listing the fields that currently exist, one per line.')),
+            ('departed_agents_file', '--departed-agents', 'file',
+             _str_prop('Text file listing agents who have left, one per line.')),
             ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
         ],
     },

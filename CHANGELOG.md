@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.2.0 - 2026-12-11
+
+- Ten new audit tools, for sixty-one in total, each wrapping a vendored
+  doctor CLI published on GitHub on 2026-12-11 and vendored from a fresh
+  clone of its live repo head (see VENDORED.md):
+  `audit_broker_quickpay`, `audit_livechat_rating`,
+  `audit_support_handoff`, `audit_woo_webhook`, `audit_wp_autoload`,
+  `audit_wp_revision`, `audit_wp_theme`, `audit_zendesk_field`,
+  `audit_zendesk_trigger`, and `audit_zendesk_view`.
+- Tool options mirror each CLI's flags, including the secondary file
+  inputs (the woo-webhook orders file, the wp-autoload active plugins
+  file, the zendesk-trigger deleted file, and the zendesk-view groups,
+  fields, and departed agents files), passed as file contents.
+  File-output and exit-code flags (`--out`, `--check`, `--strict`)
+  remain unexposed.
+- Test suite extended: every new tool is compared against its vendored
+  CLI on its sample CSV, so all sixty-one tools are covered. The
+  woo-webhook-doctor comparison ignores only the report's `source`
+  field, which embeds the input path the server necessarily runs as a
+  temporary file.
+
 ## 1.1.0 - 2026-12-08
 
 - Forty-three new audit tools, for fifty-one in total, each wrapping a
