@@ -17,7 +17,7 @@ import sys
 import tempfile
 
 SERVER_NAME = "doctor-mcp"
-SERVER_VERSION = "1.3.0"
+SERVER_VERSION = "1.4.0"
 SUPPORTED_PROTOCOL_VERSIONS = ("2024-11-05", "2025-03-26")
 DEFAULT_PROTOCOL_VERSION = "2025-03-26"
 
@@ -424,6 +424,65 @@ TOOLS = [
         ],
     },
     {
+        "name": 'audit_etsy_listing',
+        "module": 'etsy_listing_doctor.py',
+        "description": (
+            'Audit an Etsy listings CSV download offline for unused tag '
+            'slots, tags over 20 characters, duplicate tags, titles and '
+            'SKUs, thin titles and descriptions, missing photos, '
+            'materials and SKUs, copy-pasted tag sets, and sold-out '
+            'active listings. Pass the CSV download contents as csv. '
+            'Returns the full audit report as JSON.'
+        ),
+        "fixed_args": ["--fail-on", "never"],
+        "options": [
+            ('min_tags', '--min-tags', "value",
+             _int_prop('Warn below this many tags.', 13)),
+            ('min_images', '--min-images', "value",
+             _int_prop('Warn below this many images.', 3)),
+            ('min_title', '--min-title', "value",
+             _int_prop('Warn on titles shorter than this many characters.', 40)),
+            ('min_description', '--min-description', "value",
+             _int_prop('Warn on descriptions shorter than this many characters.', 200)),
+            ('low_stock', '--low-stock', "value",
+             _int_prop('Warn at or below this quantity.', 1)),
+            ('copy_tag_min', '--copy-tag-min', "value",
+             _int_prop('Identical tag sets on this many listings warn.', 3)),
+            ('verbose', '--verbose', "flag",
+             {"type": "boolean", "description": 'Show every finding, not just examples.', "default": False}),
+            ('max_examples', '--max-examples', "value",
+             _int_prop('Example findings per check code in text mode.', 3)),
+        ],
+    },
+    {
+        "name": 'audit_freshdesk_ticket',
+        "module": 'freshdesk_ticket_doctor.py',
+        "description": (
+            'Audit a Freshdesk tickets CSV export for unassigned, '
+            'unreplied, overdue, reopened, and stuck tickets. Pass the '
+            'CSV export contents as csv. Returns the full audit report '
+            'as JSON.'
+        ),
+        "fixed_args": ["--fail-on", "never"],
+        "options": [
+            ('first_response_hours', '--first-response-hours', "value",
+             _num_prop('An open ticket with no first response more than this many hours after creation is late.', 4)),
+            ('stale_days', '--stale-days', "value",
+             _int_prop('An open or pending ticket older than this many days is stale, and a resolved ticket not closed after this many days is stale.', 14)),
+            ('dup_days', '--dup-days', "value",
+             _int_prop('Two tickets from the same requester with the same subject within this many days are duplicates.', 7)),
+            ('urgent_days', '--urgent-days', "value",
+             _int_prop('An urgent ticket open more than this many days is an error.', 1)),
+            ('high_days', '--high-days', "value",
+             _int_prop('A high priority ticket open more than this many days is a warning.', 3)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+            ('verbose', '--verbose', "flag",
+             {"type": "boolean", "description": 'Show every finding, not just examples.', "default": False}),
+            ('max_examples', '--max-examples', "value",
+             _int_prop('Findings shown per code in the text report.', 5)),
+        ],
+    },
+    {
         "name": 'audit_fuel_card',
         "module": 'fuel_card_doctor.py',
         "description": (
@@ -538,6 +597,51 @@ TOOLS = [
              _int_prop('Example findings per check code in text mode.', 3)),
             ('verbose', '--verbose', "flag",
              {"type": "boolean", "description": 'Expand summarized warnings (no additional images, missing shipping) into per-row findings.', "default": False}),
+        ],
+    },
+    {
+        "name": 'audit_shopify_customer',
+        "module": 'shopify_customer_doctor.py',
+        "description": (
+            'Audit a Shopify customers CSV export offline for duplicate '
+            'emails, marketing consent contradictions, incomplete '
+            'default addresses, spend and order count contradictions, '
+            'and bad data. Pass the CSV export contents as csv. Returns '
+            'the full audit report as JSON.'
+        ),
+        "fixed_args": ["--fail-on", "never"],
+        "options": [
+            ('verbose', '--verbose', "flag",
+             {"type": "boolean", "description": 'Show every finding, not just examples.', "default": False}),
+            ('max_examples', '--max-examples', "value",
+             _int_prop('Example findings per check code in text mode.', 3)),
+        ],
+    },
+    {
+        "name": 'audit_shopify_order',
+        "module": 'shopify_order_doctor.py',
+        "description": (
+            'Audit a Shopify orders CSV export offline for total and '
+            'line-sum mismatches, refunds over total, paid orders stuck '
+            'unfulfilled, status and date contradictions, incomplete '
+            'shipping addresses, suspect duplicate orders, and bad '
+            'data. Pass the CSV export contents as csv. Returns the '
+            'full audit report as JSON.'
+        ),
+        "fixed_args": ["--fail-on", "never"],
+        "options": [
+            ('as_of', '--as-of', "value",
+             _str_prop('Audit date for age checks, as YYYY-MM-DD. Default: today.')),
+            ('stale_days', '--stale-days', "value",
+             _int_prop('Paid unfulfilled age limit in days.', 3)),
+            ('pending_days', '--pending-days', "value",
+             _int_prop('Pending or authorized age limit in days.', 7)),
+            ('tolerance', '--tolerance', "value",
+             _num_prop('Money comparison tolerance.', 0.02)),
+            ('verbose', '--verbose', "flag",
+             {"type": "boolean", "description": 'Show every finding, not just examples.', "default": False}),
+            ('max_examples', '--max-examples', "value",
+             _int_prop('Example findings per check code in text mode.', 3)),
         ],
     },
     {

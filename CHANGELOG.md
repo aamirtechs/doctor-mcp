@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.4.0 - 2026-12-13
+
+- Four new audit tools, for seventy-three in total, each wrapping a
+  vendored doctor CLI published on GitHub on 2026-12-13 and vendored
+  from a fresh clone of its live repo head (see VENDORED.md):
+  `audit_etsy_listing`, `audit_freshdesk_ticket`,
+  `audit_shopify_customer`, and `audit_shopify_order`.
+- Tool options mirror each CLI's flags. File-output and exit-code
+  flags (`--out`, `--check`, `--strict`) remain unexposed, as do the
+  `--format` output selector on shopify-order, etsy-listing, and
+  shopify-customer and the `--fail-on` exit-code gate on all four;
+  the server always passes `--fail-on never` to these four CLIs,
+  which exit 1 on errors by default, so a completed audit returns
+  its report.
+- Test suite extended: every new tool is compared against its
+  vendored CLI on its sample file, so all seventy-three tools are
+  covered. The freshdesk-ticket comparison ignores only the report's
+  `as_of` field, which the CLI stamps with the current time.
+
 ## 1.3.0 - 2026-12-11
 
 - Eight new audit tools, for sixty-nine in total, each wrapping a

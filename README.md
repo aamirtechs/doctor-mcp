@@ -1,6 +1,6 @@
 # doctor-mcp
 
-An MCP (Model Context Protocol) server that exposes sixty-nine data
+An MCP (Model Context Protocol) server that exposes seventy-three data
 audit tools to AI agents: carrier safety, insurance, and onboarding,
 broker credit and quick pay, support queues, agents, CSAT, escalations,
 handoffs, and knowledge bases, Zendesk SLAs, organizations, macros,
@@ -11,7 +11,8 @@ schedules, driver qualification files, chat transcripts and LiveChat
 ratings, generic CSV profiling, WooCommerce attributes, reviews,
 carts, coupons, customers, inventory, orders, payments, products,
 refunds, shipping, subscriptions, tax, variations, and webhooks,
-Shopify products, Google Merchant Center feeds, and WordPress roles,
+Shopify products, orders, and customers, Etsy listings,
+Freshdesk tickets, Google Merchant Center feeds, and WordPress roles,
 plugins, posts, post schedules, comments, forms, media, multisite
 users, redirects, SEO, users, autoloaded options, revisions, themes,
 database tables, login activity, and taxonomies. Each tool takes the
@@ -42,11 +43,15 @@ no data leaves the process except the report your agent asked for.
 | `audit_csv_data` | Profile a CSV file: missing values, types, numeric stats, duplicates, and shape problems. |
 | `audit_dispatch_schedule` | Audit a dispatch schedule CSV export for double-booked drivers and trucks, missed pickup windows, and missing travel gaps. |
 | `audit_driver_qualification` | Audit a driver qualification file CSV export for missing DQ file items, expired CDL or medical certificates, a stale MVR, an overdue annual review, a missing road test, and a late previous-employer inquiry. |
+| `audit_etsy_listing` | Audit an Etsy listings CSV download offline for unused tag slots, tags over 20 characters, duplicate tags, titles and SKUs, thin titles and descriptions, missing photos, materials and SKUs, copy-pasted tag sets, and sold-out active listings. |
+| `audit_freshdesk_ticket` | Audit a Freshdesk tickets CSV export for unassigned, unreplied, overdue, reopened, and stuck tickets. |
 | `audit_fuel_card` | Audit a fuel card transactions CSV export for fraud and billing patterns: over-tank fills, duplicate fills, odometer regression, implausible MPG, off- hours fills, non-fuel purchases, price mismatches, and shared cards. |
 | `audit_fuel_tax` | Audit a quarterly IFTA fuel tax records CSV export for audit triggers before the return goes in. |
 | `audit_livechat_rating` | Audit a LiveChat chat ratings CSV export for overdue bad-rating follow-ups, bad rating clusters, slow first responses with bad ratings, long unrated chats, and good ratings with complaint comments. |
 | `audit_load_board` | Audit a load board CSV export for loads priced below cost per mile, deadhead that pushes the all-in rate below cost, duplicate postings, and stale pickups. |
 | `audit_merchant_feed` | Audit a Google Merchant Center product feed file (TSV or CSV) for the problems that cause disapprovals or limited eligibility: missing required attributes, duplicate ids, bad GTINs, malformed prices, missing brand or identifiers, invalid availability and condition values, broken links, orphan variant groups, expired offers and sale windows, and apparel rows missing gender, age group, color, or size. |
+| `audit_shopify_customer` | Audit a Shopify customers CSV export offline for duplicate emails, marketing consent contradictions, incomplete default addresses, spend and order count contradictions, and bad data. |
+| `audit_shopify_order` | Audit a Shopify orders CSV export offline for total and line-sum mismatches, refunds over total, paid orders stuck unfulfilled, status and date contradictions, incomplete shipping addresses, suspect duplicate orders, and bad data. |
 | `audit_shopify_product` | Audit a Shopify product CSV export (current or legacy headers) offline, before import, for rows Shopify would skip or reject and silent corruptions it accepts without a word, such as duplicate SKUs and compare-at prices below the price. |
 | `audit_support_agent` | Audit a support ticket CSV export for agent performance: slow first replies, slow resolutions, reopens, escalations, and CSAT. |
 | `audit_support_csat` | Analyze a CSAT survey CSV export: averages, per-agent scores, and follow-up flags. |
@@ -168,7 +173,7 @@ Add to `~/.cursor/mcp.json` (or a project `.cursor/mcp.json`):
 }
 ```
 
-Restart the client after saving. The sixty-nine `audit_*` tools should
+Restart the client after saving. The seventy-three `audit_*` tools should
 appear in its tool list.
 
 ## How it works
@@ -192,20 +197,24 @@ CLI's own message.
 The tools return reports to the caller, so anything that writes to a
 file or changes process exit behavior stays out of the schemas:
 
-- `--out` (all sixty-nine CLIs): writes the report to a file. The report is
+- `--out` (all seventy-three CLIs): writes the report to a file. The report is
   already the tool result, so there is nothing for it to do here.
-- `--json` (all sixty-nine): always on. The server needs the JSON report.
-- `--check` and `--strict` (all sixty-nine): exist to make the CLI exit
+- `--json` (all seventy-three): always on. The server needs the JSON report.
+- `--check` and `--strict` (all seventy-three): exist to make the CLI exit
   nonzero when findings exist. A successful audit is a successful tool
   call here, so they are never passed. (On wp-taxonomy-doctor,
   `--strict` also escalates single-post terms to warnings, so that one
   escalation is not reachable through the tool.)
-- `--format` (merchant-feed-doctor, shopify-product-doctor): the output
-  format selector, the same case as `--json`. JSON is always on.
-- `--fail-on` (merchant-feed-doctor, shopify-product-doctor): the
-  exit-code severity gate, the same case as `--check` and `--strict`.
-  These two CLIs exit 1 on errors by default, so the server always
-  passes `--fail-on never` and a completed audit returns its report.
+- `--format` (merchant-feed-doctor, shopify-product-doctor,
+  shopify-order-doctor, etsy-listing-doctor, shopify-customer-doctor):
+  the output format selector, the same case as `--json`. JSON is
+  always on.
+- `--fail-on` (merchant-feed-doctor, shopify-product-doctor,
+  shopify-order-doctor, etsy-listing-doctor, shopify-customer-doctor,
+  freshdesk-ticket-doctor): the exit-code severity gate, the same case
+  as `--check` and `--strict`. These CLIs exit 1 on errors by default,
+  so the server always passes `--fail-on never` and a completed audit
+  returns its report.
 - `--version` (several CLIs): prints the CLI version and exits; not
   an audit option.
 - `--breached-out` (zendesk-sla-doctor), `--verdicts-out`

@@ -66,6 +66,12 @@ TOOL_SAMPLES = {
     'audit_driver_qualification': (
         'driver_qualification_doctor.py',
         'driver-qualification-doctor/examples/drivers.csv'),
+    'audit_etsy_listing': (
+        'etsy_listing_doctor.py',
+        'etsy-listing-doctor/samples/sample.csv'),
+    'audit_freshdesk_ticket': (
+        'freshdesk_ticket_doctor.py',
+        'freshdesk-ticket-doctor/samples/sample.csv'),
     'audit_fuel_card': (
         'fuel_card_doctor.py',
         'fuel-card-doctor/examples/transactions.csv'),
@@ -81,6 +87,12 @@ TOOL_SAMPLES = {
     'audit_merchant_feed': (
         'merchant_feed_doctor.py',
         'merchant-feed-doctor/samples/sample.tsv'),
+    'audit_shopify_customer': (
+        'shopify_customer_doctor.py',
+        'shopify-customer-doctor/samples/sample.csv'),
+    'audit_shopify_order': (
+        'shopify_order_doctor.py',
+        'shopify-order-doctor/samples/sample.csv'),
     'audit_shopify_product': (
         'shopify_product_doctor.py',
         'shopify-product-doctor/samples/sample.csv'),
@@ -313,7 +325,7 @@ class DoctorMcpTest(unittest.TestCase):
         result = self.init_response["result"]
         self.assertEqual(result["protocolVersion"], "2025-03-26")
         self.assertEqual(result["serverInfo"],
-                         {"name": "doctor-mcp", "version": "1.3.0"})
+                         {"name": "doctor-mcp", "version": "1.4.0"})
         self.assertIn("tools", result["capabilities"])
 
     def test_initialize_echoes_older_supported_version(self):
@@ -357,7 +369,7 @@ class DoctorMcpTest(unittest.TestCase):
         tools = response["result"]["tools"]
         self.assertEqual([t["name"] for t in tools],
                          list(TOOL_SAMPLES.keys()))
-        self.assertEqual(len(tools), 69)
+        self.assertEqual(len(tools), 73)
         for tool in tools:
             schema = tool["inputSchema"]
             self.assertEqual(schema["type"], "object")
@@ -377,12 +389,16 @@ class DoctorMcpTest(unittest.TestCase):
                 response = self.client.call_tool(name, {"csv": csv_text})
                 result = response["result"]
                 self.assertFalse(result["isError"], result)
-                # merchant-feed-doctor and shopify-product-doctor exit
-                # 1 on errors by default, so run them the way the
-                # server does, with the exit-code gate turned off.
+                # These CLIs exit 1 on errors by default, so run
+                # them the way the server does, with the exit-code
+                # gate turned off.
                 extra = (("--fail-on", "never")
                          if name in ("audit_merchant_feed",
-                                     "audit_shopify_product") else ())
+                                     "audit_shopify_product",
+                                     "audit_shopify_order",
+                                     "audit_etsy_listing",
+                                     "audit_shopify_customer",
+                                     "audit_freshdesk_ticket") else ())
                 expected = run_cli_direct(module, sample_path,
                                           extra_args=extra)
                 actual = result["structuredContent"]
@@ -412,6 +428,15 @@ class DoctorMcpTest(unittest.TestCase):
                     expected = dict(expected)
                     expected["summary"] = dict(expected["summary"])
                     expected["summary"].pop("file", None)
+                if name == "audit_freshdesk_ticket":
+                    # freshdesk-ticket-doctor stamps its report with
+                    # the current time in as_of, which differs between
+                    # the server run and the direct run, so compare
+                    # everything except that one field.
+                    actual = dict(actual)
+                    actual.pop("as_of", None)
+                    expected = dict(expected)
+                    expected.pop("as_of", None)
                 if name == "audit_woo_webhook":
                     # woo-webhook-doctor embeds the input path in its
                     # report's source field, the same case as above.
