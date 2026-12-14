@@ -1,5 +1,7 @@
 # doctor-mcp
 
+mcp-name: io.github.aamirtechs/doctor-mcp
+
 An MCP (Model Context Protocol) server that exposes seventy-three data
 audit tools to AI agents: carrier safety, insurance, and onboarding,
 broker credit and quick pay, support queues, agents, CSAT, escalations,
@@ -109,7 +111,18 @@ both as pretty-printed JSON text and as `structuredContent`.
 
 ## Install
 
-There is nothing to install beyond Python itself.
+From PyPI, with pipx or uv:
+
+```bash
+pipx install doctor-mcp
+# or
+uvx doctor-mcp
+```
+
+That installs a `doctor-mcp` command that runs the server over stdio.
+Point your MCP client at that command, with no arguments.
+
+Or run from a clone, with nothing to install beyond Python itself:
 
 ```bash
 git clone https://github.com/aamirtechs/doctor-mcp.git

@@ -1,0 +1,4 @@
+include README.md LICENSE CHANGELOG.md VENDORED.md server.json
+recursive-include tools *.py
+global-exclude __pycache__
+global-exclude *.pyc
