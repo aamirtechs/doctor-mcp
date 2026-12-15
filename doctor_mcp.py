@@ -17,7 +17,7 @@ import sys
 import tempfile
 
 SERVER_NAME = "doctor-mcp"
-SERVER_VERSION = "1.4.0"
+SERVER_VERSION = "1.5.0"
 SUPPORTED_PROTOCOL_VERSIONS = ("2024-11-05", "2025-03-26")
 DEFAULT_PROTOCOL_VERSION = "2025-03-26"
 
@@ -32,7 +32,9 @@ TOOLS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools")
 # the boolean value is true), "no_flag" (the boolean defaults to true in
 # the CLI, so pass the --no-... flag only when the value is false), or
 # "users_file" / "file" (the value is file text written to a second
-# temporary file whose path is passed). A tool may also carry
+# temporary file whose path is passed), or "positional_file" (the value
+# is file text written to a temporary file passed as an extra positional
+# argument, for CLIs that take two input files). A tool may also carry
 # "fixed_args": arguments always passed and never exposed, used to turn
 # off exit-code behavior that is on by default in the CLI.
 # ---------------------------------------------------------------------------
@@ -483,6 +485,40 @@ TOOLS = [
         ],
     },
     {
+        "name": 'audit_ifta_fuel',
+        "module": 'ifta_fuel_doctor.py',
+        "description": (
+            'Audit IFTA mileage and fuel CSV exports before the quarterly '
+            'return: MPG band and outliers, odometer gaps, missing receipt '
+            'fields, duplicates, reefer fuel, and a per-jurisdiction '
+            'summary. Pass the mileage CSV contents as csv and the fuel '
+            'purchase CSV contents as fuel_csv. Returns the full audit '
+            'report as JSON.'
+        ),
+        "fixed_args": ["--fail-on", "never"],
+        "required_extra": ["fuel_csv"],
+        "options": [
+            ('fuel_csv', '', "positional_file",
+             _str_prop('Contents of the fuel purchase CSV export, audited alongside the mileage CSV passed as csv.')),
+            ('quarter', '--quarter', "value",
+             _str_prop('Quarter to audit, for example 2026Q4; rows outside it are errors and are excluded from totals.')),
+            ('min_mpg', '--min-mpg', "value",
+             _num_prop('Flag fleet MPG under this.', 4.0)),
+            ('max_mpg', '--max-mpg', "value",
+             _num_prop('Flag fleet MPG over this.', 12.0)),
+            ('gap_miles', '--gap-miles', "value",
+             _num_prop('Flag an odometer gap over this many miles.', 10)),
+            ('mpg_outlier_pct', '--mpg-outlier-pct', "value",
+             _num_prop('Flag a unit whose MPG is more than this percent from the fleet median.', 25)),
+            ('max_fill_gallons', '--max-fill-gallons', "value",
+             _num_prop('Flag a single fill over this many gallons.', 300)),
+            ('verbose', '--verbose', "flag",
+             {"type": "boolean", "description": 'Show every finding, not just examples.', "default": False}),
+            ('max_examples', '--max-examples', "value",
+             _int_prop('Findings shown per code in the text report.', 5)),
+        ],
+    },
+    {
         "name": 'audit_fuel_card',
         "module": 'fuel_card_doctor.py',
         "description": (
@@ -663,6 +699,34 @@ TOOLS = [
              {"type": "boolean", "description": 'Expand summarized warnings into per-row findings.', "default": False}),
             ('max_examples', '--max-examples', "value",
              _int_prop('Example handles per check code in text mode.', 3)),
+        ],
+    },
+    {
+        "name": 'audit_stripe_payout',
+        "module": 'stripe_payout_doctor.py',
+        "description": (
+            'Audit a Stripe payout reconciliation or balance transaction '
+            'CSV export offline: net mismatches, payout totals, duplicate '
+            'ids, oversized refunds, unmatched disputes, fee rate '
+            'outliers, and rows stuck in the balance. Pass the CSV export '
+            'contents as csv. Returns the full audit report as JSON.'
+        ),
+        "fixed_args": ["--fail-on", "never"],
+        "options": [
+            ('max_fee_rate', '--max-fee-rate', "value",
+             _num_prop('Flag charges whose fee rate is above this percent.', 5)),
+            ('tolerance_cents', '--tolerance-cents', "value",
+             _num_prop('Allowed rounding gap in cents for net and payout checks.', 1)),
+            ('currency', '--currency', "value",
+             _str_prop('Expected payout currency, for example usd; rows in another currency are errors.')),
+            ('amount_unit', '--amount-unit', "value",
+             {"type": "string", "enum": ["auto", "cents", "dollars"],
+              "description": 'Unit of amount, fee and net. Auto: decimal points mean dollars, whole numbers mean cents.',
+              "default": 'auto'}),
+            ('verbose', '--verbose', "flag",
+             {"type": "boolean", "description": 'Show every finding, not just examples.', "default": False}),
+            ('max_examples', '--max-examples', "value",
+             _int_prop('Example findings per check code in text mode.', 3)),
         ],
     },
     {
@@ -1626,7 +1690,7 @@ def tool_listing():
             "inputSchema": {
                 "type": "object",
                 "properties": properties,
-                "required": ["csv"],
+                "required": ["csv"] + tool.get("required_extra", []),
                 "additionalProperties": False,
             },
         })
@@ -1679,6 +1743,11 @@ def validate_arguments(tool, arguments):
     if "csv" not in arguments:
         raise InvalidParams("%s: missing required property 'csv'"
                             % tool["name"])
+    for prop_name in tool.get("required_extra", []):
+        if prop_name not in arguments:
+            raise InvalidParams(
+                "%s: missing required property %r"
+                % (tool["name"], prop_name))
     if not isinstance(arguments["csv"], str):
         raise InvalidParams("%s: property 'csv' must be a string"
                             % tool["name"])
@@ -1732,6 +1801,15 @@ def run_audit(tool, arguments):
                     users_path = handle.name
                 tmp_paths.append(users_path)
                 command += [flag, users_path]
+            elif kind == "positional_file":
+                with tempfile.NamedTemporaryFile(
+                        "w", suffix=".csv", prefix="doctor-mcp-extra-",
+                        delete=False, encoding="utf-8",
+                        newline="") as handle:
+                    handle.write(value)
+                    extra_path = handle.name
+                tmp_paths.append(extra_path)
+                command += [extra_path]
             elif isinstance(value, (int, float)) and not isinstance(
                     value, bool):
                 command += [flag, _format_number(value)]

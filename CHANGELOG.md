@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.5.0 - 2026-12-14
+
+- Two new audit tools, for seventy-five in total, each wrapping a
+  vendored doctor CLI published on GitHub on 2026-12-14 and vendored
+  byte-identical from its live repo head (see VENDORED.md):
+  `audit_ifta_fuel` and `audit_stripe_payout`.
+- `audit_ifta_fuel` is the first tool whose CLI takes two input
+  files: the mileage CSV is passed as `csv` and the fuel purchase
+  CSV as the required `fuel_csv` property, written to a temporary
+  file and passed as the second positional argument.
+- Tool options mirror each CLI's flags. File-output, output-format,
+  and exit-code flags (`--out`, `--format`, `--json`, `--check`,
+  `--strict`, `--version`) remain unexposed, as does the `--fail-on`
+  exit-code gate; the server always passes `--fail-on never` to both
+  CLIs, which exit 1 on errors by default, so a completed audit
+  returns its report.
+- Test suite extended: both new tools are compared against their
+  vendored CLIs on their sample files, so all seventy-five tools are
+  covered.
+
 ## 1.4.0 - 2026-12-13
 
 - Four new audit tools, for seventy-three in total, each wrapping a

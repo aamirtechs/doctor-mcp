@@ -72,6 +72,9 @@ TOOL_SAMPLES = {
     'audit_freshdesk_ticket': (
         'freshdesk_ticket_doctor.py',
         'freshdesk-ticket-doctor/samples/sample.csv'),
+    'audit_ifta_fuel': (
+        'ifta_fuel_doctor.py',
+        'ifta-fuel-doctor/samples/mileage.csv'),
     'audit_fuel_card': (
         'fuel_card_doctor.py',
         'fuel-card-doctor/examples/transactions.csv'),
@@ -96,6 +99,9 @@ TOOL_SAMPLES = {
     'audit_shopify_product': (
         'shopify_product_doctor.py',
         'shopify-product-doctor/samples/sample.csv'),
+    'audit_stripe_payout': (
+        'stripe_payout_doctor.py',
+        'stripe-payout-doctor/samples/sample.csv'),
     'audit_support_agent': (
         'support_agent_doctor.py',
         'support-agent-doctor/examples/tickets.csv'),
@@ -325,7 +331,7 @@ class DoctorMcpTest(unittest.TestCase):
         result = self.init_response["result"]
         self.assertEqual(result["protocolVersion"], "2025-03-26")
         self.assertEqual(result["serverInfo"],
-                         {"name": "doctor-mcp", "version": "1.4.0"})
+                         {"name": "doctor-mcp", "version": "1.5.0"})
         self.assertIn("tools", result["capabilities"])
 
     def test_initialize_echoes_older_supported_version(self):
@@ -369,11 +375,14 @@ class DoctorMcpTest(unittest.TestCase):
         tools = response["result"]["tools"]
         self.assertEqual([t["name"] for t in tools],
                          list(TOOL_SAMPLES.keys()))
-        self.assertEqual(len(tools), 73)
+        self.assertEqual(len(tools), 75)
         for tool in tools:
             schema = tool["inputSchema"]
             self.assertEqual(schema["type"], "object")
-            self.assertEqual(schema["required"], ["csv"])
+            expected_required = (["csv", "fuel_csv"]
+                                 if tool["name"] == "audit_ifta_fuel"
+                                 else ["csv"])
+            self.assertEqual(schema["required"], expected_required)
             self.assertIn("csv", schema["properties"])
             self.assertEqual(schema["properties"]["csv"]["type"], "string")
             self.assertTrue(tool["description"])
@@ -386,7 +395,13 @@ class DoctorMcpTest(unittest.TestCase):
             with open(sample_path, encoding="utf-8") as handle:
                 csv_text = handle.read()
             with self.subTest(tool=name):
-                response = self.client.call_tool(name, {"csv": csv_text})
+                arguments = {"csv": csv_text}
+                if name == "audit_ifta_fuel":
+                    fuel_path = os.path.join(
+                        REPOS, "ifta-fuel-doctor/samples/fuel.csv")
+                    with open(fuel_path, encoding="utf-8") as handle:
+                        arguments["fuel_csv"] = handle.read()
+                response = self.client.call_tool(name, arguments)
                 result = response["result"]
                 self.assertFalse(result["isError"], result)
                 # These CLIs exit 1 on errors by default, so run
@@ -398,7 +413,12 @@ class DoctorMcpTest(unittest.TestCase):
                                      "audit_shopify_order",
                                      "audit_etsy_listing",
                                      "audit_shopify_customer",
-                                     "audit_freshdesk_ticket") else ())
+                                     "audit_freshdesk_ticket",
+                                     "audit_ifta_fuel",
+                                     "audit_stripe_payout") else ())
+                if name == "audit_ifta_fuel":
+                    extra = extra + (os.path.join(
+                        REPOS, "ifta-fuel-doctor/samples/fuel.csv"),)
                 expected = run_cli_direct(module, sample_path,
                                           extra_args=extra)
                 actual = result["structuredContent"]

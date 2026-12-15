@@ -25,6 +25,7 @@ copy the new version of the module from its home repo over the file in
 | `tools/driver_qualification_doctor.py` | https://github.com/aamirtechs/driver-qualification-doctor | `cc901afa56199b07c4f4fdf62f23886de753103e` |
 | `tools/etsy_listing_doctor.py` | https://github.com/aamirtechs/etsy-listing-doctor | `22b542340f57155bd5b43c0da4294bf4e6afb0ee` |
 | `tools/freshdesk_ticket_doctor.py` | https://github.com/aamirtechs/freshdesk-ticket-doctor | `ae971ee911a6a42c939dba727433343133150f73` |
+| `tools/ifta_fuel_doctor.py` | https://github.com/aamirtechs/ifta-fuel-doctor | `c35f1ea88e7d524561a4788d639dd371cff166a9` |
 | `tools/fuel_card_doctor.py` | https://github.com/aamirtechs/fuel-card-doctor | `df103b74f75090e5cb963d43d579ad9ecec38255` |
 | `tools/fuel_tax_doctor.py` | https://github.com/aamirtechs/fuel-tax-doctor | `1af26165195d1991a2e76e7e0f3235a9bd0c1e6d` |
 | `tools/livechat_rating_doctor.py` | https://github.com/aamirtechs/livechat-rating-doctor | `ce7d89e3b4e1ef771e50e2fc547cef1fc780f2b7` |
@@ -33,6 +34,7 @@ copy the new version of the module from its home repo over the file in
 | `tools/shopify_customer_doctor.py` | https://github.com/aamirtechs/shopify-customer-doctor | `0af46e57b5678790317e41bae274d277e463cbfc` |
 | `tools/shopify_order_doctor.py` | https://github.com/aamirtechs/shopify-order-doctor | `68ec624444889b9ccf250242db8c5e5e8c7a1c4e` |
 | `tools/shopify_product_doctor.py` | https://github.com/aamirtechs/shopify-product-doctor | `847943dae6ac4f60f58a14232229b39cee1a283b` |
+| `tools/stripe_payout_doctor.py` | https://github.com/aamirtechs/stripe-payout-doctor | `42db546b6131c88e6b116bec186e091d7731e332` |
 | `tools/support_agent_doctor.py` | https://github.com/aamirtechs/support-agent-doctor | `05ed12c773b356edb1d12e78ed269856830d8540` |
 | `tools/support_csat_doctor.py` | https://github.com/aamirtechs/support-csat-doctor | `752d7e5771d1e6fa135a6e5b28868a273ccbd416` |
 | `tools/support_escalation_doctor.py` | https://github.com/aamirtechs/support-escalation-doctor | `d7a030189f7864a2be1152f91b3e4aa6bb666083` |
@@ -81,7 +83,7 @@ copy the new version of the module from its home repo over the file in
 | `tools/zendesk_user_doctor.py` | https://github.com/aamirtechs/zendesk-user-doctor | `2810a2cc5be24185f0fa06b57377ff0b6a9c36c4` |
 | `tools/zendesk_view_doctor.py` | https://github.com/aamirtechs/zendesk-view-doctor | `e6326a8ff62a79c8adda4fc33b8971a03199e2eb` |
 
-The first fifty-one engines were vendored on 2026-12-08. The ten engines added in 1.2.0 (broker-quickpay, livechat-rating, support-handoff, woo-webhook, wp-autoload, wp-revision, wp-theme, zendesk-field, zendesk-trigger, and zendesk-view) were vendored on 2026-12-11 from fresh clones of the live repos. The eight engines added in 1.3.0 (merchant-feed, shopify-product, wp-database, wp-login, wp-taxonomy, zendesk-csat, zendesk-group, and zendesk-ticket) were vendored on 2026-12-11 from fresh clones of the live repos. The four engines added in 1.4.0 (etsy-listing, freshdesk-ticket, shopify-customer, and shopify-order) were vendored on 2026-12-13 from fresh clones of the live repos. The head commits above are the source repos'
+The first fifty-one engines were vendored on 2026-12-08. The ten engines added in 1.2.0 (broker-quickpay, livechat-rating, support-handoff, woo-webhook, wp-autoload, wp-revision, wp-theme, zendesk-field, zendesk-trigger, and zendesk-view) were vendored on 2026-12-11 from fresh clones of the live repos. The eight engines added in 1.3.0 (merchant-feed, shopify-product, wp-database, wp-login, wp-taxonomy, zendesk-csat, zendesk-group, and zendesk-ticket) were vendored on 2026-12-11 from fresh clones of the live repos. The four engines added in 1.4.0 (etsy-listing, freshdesk-ticket, shopify-customer, and shopify-order) were vendored on 2026-12-13 from fresh clones of the live repos. The two engines added in 1.5.0 (ifta-fuel and stripe-payout) were vendored on 2026-12-14, verified byte-identical to fresh clones of the live repos at the heads above. The head commits above are the source repos'
 `main` heads at vendoring time, recorded with `git ls-remote`. A source
 repo may have moved since; the copy in `tools/` is the version this
 server runs until it is refreshed.
