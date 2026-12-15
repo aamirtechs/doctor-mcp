@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.6.0 - 2026-12-15
+
+- Two new audit tools, for seventy-seven in total, each wrapping a
+  vendored doctor CLI published on GitHub on 2026-12-15 and vendored
+  byte-identical from its live repo head (see VENDORED.md):
+  `audit_google_ads_spend` and `audit_klaviyo_list`.
+- Tool options mirror each CLI's flags. File-output, output-format,
+  and exit-code flags (`--out`, `--format`, `--json`, `--check`,
+  `--strict`, `--version`) remain unexposed, as does the `--fail-on`
+  exit-code gate; the server always passes `--fail-on never` to both
+  CLIs, which exit 1 on errors by default, so a completed audit
+  returns its report. The file-writing `--negatives-out`
+  (google-ads-spend-doctor) and `--suppress-out`
+  (klaviyo-list-doctor) flags are also unexposed; the suggested
+  negative keywords and suppression candidate counts are already in
+  the JSON report.
+- Test suite extended: both new tools are compared against their
+  vendored CLIs on their sample files, so all seventy-seven tools
+  are covered.
+
 ## 1.5.0 - 2026-12-14
 
 - Two new audit tools, for seventy-five in total, each wrapping a

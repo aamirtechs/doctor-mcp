@@ -17,7 +17,7 @@ import sys
 import tempfile
 
 SERVER_NAME = "doctor-mcp"
-SERVER_VERSION = "1.5.0"
+SERVER_VERSION = "1.6.0"
 SUPPORTED_PROTOCOL_VERSIONS = ("2024-11-05", "2025-03-26")
 DEFAULT_PROTOCOL_VERSION = "2025-03-26"
 
@@ -485,6 +485,32 @@ TOOLS = [
         ],
     },
     {
+        "name": 'audit_google_ads_spend',
+        "module": 'google_ads_spend_doctor.py',
+        "description": (
+            'Audit a Google Ads search terms, keyword or campaign CSV '
+            'export offline: zero-conversion spend ranked by waste, '
+            'high cost per conversion, duplicate keywords, broad match '
+            'waste, low quality scores, paused rows still spending, '
+            'segment waste, tracking errors, and a suggested negative '
+            'keyword list in the report. Pass the CSV export contents '
+            'as csv. Returns the full audit report as JSON.'
+        ),
+        "fixed_args": ["--fail-on", "never"],
+        "options": [
+            ('min_waste', '--min-waste', "value",
+             _num_prop('Cost threshold for zero-conversion and segment findings and the negative keyword list.', 50)),
+            ('min_clicks', '--min-clicks', "value",
+             _int_prop('Minimum clicks before a zero-conversion row is flagged as an error, so small samples are not judged.', 10)),
+            ('target_cpa', '--target-cpa', "value",
+             {"type": "number", "description": 'Flag rows whose cost per conversion is above this. Default: twice the account median row CPA.'}),
+            ('verbose', '--verbose', "flag",
+             {"type": "boolean", "description": 'Show every finding, not just examples.', "default": False}),
+            ('max_examples', '--max-examples', "value",
+             _int_prop('Example findings per check code in text mode.', 3)),
+        ],
+    },
+    {
         "name": 'audit_ifta_fuel',
         "module": 'ifta_fuel_doctor.py',
         "description": (
@@ -562,6 +588,34 @@ TOOLS = [
             ('max_mpg', '--max-mpg', "value",
              _num_prop('A fleet MPG above this is flagged as implausible.', 8.0)),
             ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_klaviyo_list',
+        "module": 'klaviyo_list_doctor.py',
+        "description": (
+            'Audit a Klaviyo list, segment or profile CSV export '
+            'offline: invalid and mistyped addresses, duplicates, '
+            'suppression leakage, missing consent, never-engaged and '
+            'unengaged profiles, role and disposable addresses, '
+            'repeated bounces, and the active profile bill. Pass the '
+            'CSV export contents as csv. Returns the full audit '
+            'report as JSON.'
+        ),
+        "fixed_args": ["--fail-on", "never"],
+        "options": [
+            ('unengaged_days', '--unengaged-days', "value",
+             _int_prop('Days with no engagement before a profile counts as unengaged; exactly this many counts.', 90)),
+            ('min_received', '--min-received', "value",
+             _int_prop('Emails received with no engagement before a profile counts as never engaged.', 5)),
+            ('bulk_threshold', '--bulk-threshold', "value",
+             _int_prop('Same-day same-source profiles needed to flag a bulk import smell, when they are also at least 20 percent of the export.', 10)),
+            ('as_of', '--as-of', "value",
+             _str_prop('Judge engagement as of this date, as YYYY-MM-DD. Default: newest date in the file.')),
+            ('verbose', '--verbose', "flag",
+             {"type": "boolean", "description": 'Show every finding, not just examples.', "default": False}),
+            ('max_examples', '--max-examples', "value",
+             _int_prop('Example findings per check code in text mode.', 3)),
         ],
     },
     {

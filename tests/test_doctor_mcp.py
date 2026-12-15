@@ -72,6 +72,9 @@ TOOL_SAMPLES = {
     'audit_freshdesk_ticket': (
         'freshdesk_ticket_doctor.py',
         'freshdesk-ticket-doctor/samples/sample.csv'),
+    'audit_google_ads_spend': (
+        'google_ads_spend_doctor.py',
+        'google-ads-spend-doctor/samples/sample.csv'),
     'audit_ifta_fuel': (
         'ifta_fuel_doctor.py',
         'ifta-fuel-doctor/samples/mileage.csv'),
@@ -81,6 +84,9 @@ TOOL_SAMPLES = {
     'audit_fuel_tax': (
         'fuel_tax_doctor.py',
         'fuel-tax-doctor/examples/fuel-tax.csv'),
+    'audit_klaviyo_list': (
+        'klaviyo_list_doctor.py',
+        'klaviyo-list-doctor/samples/sample.csv'),
     'audit_livechat_rating': (
         'livechat_rating_doctor.py',
         'livechat-rating-doctor/examples/sample.csv'),
@@ -331,7 +337,7 @@ class DoctorMcpTest(unittest.TestCase):
         result = self.init_response["result"]
         self.assertEqual(result["protocolVersion"], "2025-03-26")
         self.assertEqual(result["serverInfo"],
-                         {"name": "doctor-mcp", "version": "1.5.0"})
+                         {"name": "doctor-mcp", "version": "1.6.0"})
         self.assertIn("tools", result["capabilities"])
 
     def test_initialize_echoes_older_supported_version(self):
@@ -375,7 +381,7 @@ class DoctorMcpTest(unittest.TestCase):
         tools = response["result"]["tools"]
         self.assertEqual([t["name"] for t in tools],
                          list(TOOL_SAMPLES.keys()))
-        self.assertEqual(len(tools), 75)
+        self.assertEqual(len(tools), 77)
         for tool in tools:
             schema = tool["inputSchema"]
             self.assertEqual(schema["type"], "object")
@@ -415,7 +421,9 @@ class DoctorMcpTest(unittest.TestCase):
                                      "audit_shopify_customer",
                                      "audit_freshdesk_ticket",
                                      "audit_ifta_fuel",
-                                     "audit_stripe_payout") else ())
+                                     "audit_stripe_payout",
+                                     "audit_google_ads_spend",
+                                     "audit_klaviyo_list") else ())
                 if name == "audit_ifta_fuel":
                     extra = extra + (os.path.join(
                         REPOS, "ifta-fuel-doctor/samples/fuel.csv"),)

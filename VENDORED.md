@@ -25,9 +25,11 @@ copy the new version of the module from its home repo over the file in
 | `tools/driver_qualification_doctor.py` | https://github.com/aamirtechs/driver-qualification-doctor | `cc901afa56199b07c4f4fdf62f23886de753103e` |
 | `tools/etsy_listing_doctor.py` | https://github.com/aamirtechs/etsy-listing-doctor | `22b542340f57155bd5b43c0da4294bf4e6afb0ee` |
 | `tools/freshdesk_ticket_doctor.py` | https://github.com/aamirtechs/freshdesk-ticket-doctor | `ae971ee911a6a42c939dba727433343133150f73` |
+| `tools/google_ads_spend_doctor.py` | https://github.com/aamirtechs/google-ads-spend-doctor | `ed8cd2d162f2c412c6344a7bc4ffc48d0bf94ea4` |
 | `tools/ifta_fuel_doctor.py` | https://github.com/aamirtechs/ifta-fuel-doctor | `c35f1ea88e7d524561a4788d639dd371cff166a9` |
 | `tools/fuel_card_doctor.py` | https://github.com/aamirtechs/fuel-card-doctor | `df103b74f75090e5cb963d43d579ad9ecec38255` |
 | `tools/fuel_tax_doctor.py` | https://github.com/aamirtechs/fuel-tax-doctor | `1af26165195d1991a2e76e7e0f3235a9bd0c1e6d` |
+| `tools/klaviyo_list_doctor.py` | https://github.com/aamirtechs/klaviyo-list-doctor | `88626e68a77c0d07e4186838df4b533a25811e51` |
 | `tools/livechat_rating_doctor.py` | https://github.com/aamirtechs/livechat-rating-doctor | `ce7d89e3b4e1ef771e50e2fc547cef1fc780f2b7` |
 | `tools/load_board_doctor.py` | https://github.com/aamirtechs/load-board-doctor | `9007a14f1d9c7d1d6f7b1c78ad8bb228af845bd7` |
 | `tools/merchant_feed_doctor.py` | https://github.com/aamirtechs/merchant-feed-doctor | `85d7b5aa27b700144e1f39a46884ecbb7eb1f469` |
@@ -83,7 +85,7 @@ copy the new version of the module from its home repo over the file in
 | `tools/zendesk_user_doctor.py` | https://github.com/aamirtechs/zendesk-user-doctor | `2810a2cc5be24185f0fa06b57377ff0b6a9c36c4` |
 | `tools/zendesk_view_doctor.py` | https://github.com/aamirtechs/zendesk-view-doctor | `e6326a8ff62a79c8adda4fc33b8971a03199e2eb` |
 
-The first fifty-one engines were vendored on 2026-12-08. The ten engines added in 1.2.0 (broker-quickpay, livechat-rating, support-handoff, woo-webhook, wp-autoload, wp-revision, wp-theme, zendesk-field, zendesk-trigger, and zendesk-view) were vendored on 2026-12-11 from fresh clones of the live repos. The eight engines added in 1.3.0 (merchant-feed, shopify-product, wp-database, wp-login, wp-taxonomy, zendesk-csat, zendesk-group, and zendesk-ticket) were vendored on 2026-12-11 from fresh clones of the live repos. The four engines added in 1.4.0 (etsy-listing, freshdesk-ticket, shopify-customer, and shopify-order) were vendored on 2026-12-13 from fresh clones of the live repos. The two engines added in 1.5.0 (ifta-fuel and stripe-payout) were vendored on 2026-12-14, verified byte-identical to fresh clones of the live repos at the heads above. The head commits above are the source repos'
+The first fifty-one engines were vendored on 2026-12-08. The ten engines added in 1.2.0 (broker-quickpay, livechat-rating, support-handoff, woo-webhook, wp-autoload, wp-revision, wp-theme, zendesk-field, zendesk-trigger, and zendesk-view) were vendored on 2026-12-11 from fresh clones of the live repos. The eight engines added in 1.3.0 (merchant-feed, shopify-product, wp-database, wp-login, wp-taxonomy, zendesk-csat, zendesk-group, and zendesk-ticket) were vendored on 2026-12-11 from fresh clones of the live repos. The four engines added in 1.4.0 (etsy-listing, freshdesk-ticket, shopify-customer, and shopify-order) were vendored on 2026-12-13 from fresh clones of the live repos. The two engines added in 1.5.0 (ifta-fuel and stripe-payout) were vendored on 2026-12-14, verified byte-identical to fresh clones of the live repos at the heads above. The two engines added in 1.6.0 (google-ads-spend and klaviyo-list) were vendored on 2026-12-15, verified byte-identical to fresh clones of the live repos at the heads above. The head commits above are the source repos'
 `main` heads at vendoring time, recorded with `git ls-remote`. A source
 repo may have moved since; the copy in `tools/` is the version this
 server runs until it is refreshed.
