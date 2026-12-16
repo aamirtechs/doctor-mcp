@@ -277,3 +277,7 @@ loudly before you ship it.
 MIT. Copyright 2026 Amir Hussain. The vendored engines in `tools/` are
 MIT licensed under the same copyright; see their home repos in
 [VENDORED.md](VENDORED.md).
+
+## Glama
+
+[![aamirtechs/doctor-mcp MCP server](https://glama.ai/mcp/servers/aamirtechs/doctor-mcp/badges/score.svg)](https://glama.ai/mcp/servers/aamirtechs/doctor-mcp)
