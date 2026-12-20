@@ -42,6 +42,9 @@ TOOL_SAMPLES = {
     "audit_wp_roles": (
         "wp_role_doctor.py",
         "wp-role-doctor/examples/sample.csv"),
+    'audit_amazon_settlement': (
+        'amazon_settlement_doctor.py',
+        'amazon-settlement-doctor/samples/sample.tsv'),
     'audit_broker_credit': (
         'broker_credit_doctor.py',
         'broker-credit-doctor/examples/invoices.csv'),
@@ -72,18 +75,30 @@ TOOL_SAMPLES = {
     'audit_freshdesk_ticket': (
         'freshdesk_ticket_doctor.py',
         'freshdesk-ticket-doctor/samples/sample.csv'),
+    'audit_gorgias_ticket': (
+        'gorgias_ticket_doctor.py',
+        'gorgias-ticket-doctor/samples/sample.csv'),
     'audit_google_ads_spend': (
         'google_ads_spend_doctor.py',
         'google-ads-spend-doctor/samples/sample.csv'),
+    'audit_hubspot_contact': (
+        'hubspot_contact_doctor.py',
+        'hubspot-contact-doctor/samples/sample.csv'),
     'audit_ifta_fuel': (
         'ifta_fuel_doctor.py',
         'ifta-fuel-doctor/samples/mileage.csv'),
+    'audit_intercom_fin': (
+        'intercom_fin_doctor.py',
+        'intercom-fin-doctor/samples/sample.csv'),
     'audit_fuel_card': (
         'fuel_card_doctor.py',
         'fuel-card-doctor/examples/transactions.csv'),
     'audit_fuel_tax': (
         'fuel_tax_doctor.py',
         'fuel-tax-doctor/examples/fuel-tax.csv'),
+    'audit_jira_issue': (
+        'jira_issue_doctor.py',
+        'jira-issue-doctor/samples/sample.csv'),
     'audit_klaviyo_list': (
         'klaviyo_list_doctor.py',
         'klaviyo-list-doctor/samples/sample.csv'),
@@ -93,9 +108,21 @@ TOOL_SAMPLES = {
     'audit_load_board': (
         'load_board_doctor.py',
         'load-board-doctor/examples/sample.csv'),
+    'audit_mailchimp_audience': (
+        'mailchimp_audience_doctor.py',
+        'mailchimp-audience-doctor/samples/sample.csv'),
     'audit_merchant_feed': (
         'merchant_feed_doctor.py',
         'merchant-feed-doctor/samples/sample.tsv'),
+    'audit_pipedrive_deal': (
+        'pipedrive_deal_doctor.py',
+        'pipedrive-deal-doctor/samples/sample.csv'),
+    'audit_quickbooks_invoice': (
+        'quickbooks_invoice_doctor.py',
+        'quickbooks-invoice-doctor/samples/sample.csv'),
+    'audit_salesforce_lead': (
+        'salesforce_lead_doctor.py',
+        'salesforce-lead-doctor/samples/sample.csv'),
     'audit_shopify_customer': (
         'shopify_customer_doctor.py',
         'shopify-customer-doctor/samples/sample.csv'),
@@ -225,6 +252,9 @@ TOOL_SAMPLES = {
     'audit_wp_user': (
         'wp_user_doctor.py',
         'wp-user-doctor/examples/users.csv'),
+    'audit_xero_invoice': (
+        'xero_invoice_doctor.py',
+        'xero-invoice-doctor/samples/sample.csv'),
     'audit_zendesk_csat': (
         'zendesk_csat_doctor.py',
         'zendesk-csat-doctor/examples/sample.csv'),
@@ -337,7 +367,7 @@ class DoctorMcpTest(unittest.TestCase):
         result = self.init_response["result"]
         self.assertEqual(result["protocolVersion"], "2025-03-26")
         self.assertEqual(result["serverInfo"],
-                         {"name": "doctor-mcp", "version": "1.6.0"})
+                         {"name": "doctor-mcp", "version": "1.7.0"})
         self.assertIn("tools", result["capabilities"])
 
     def test_initialize_echoes_older_supported_version(self):
@@ -381,7 +411,7 @@ class DoctorMcpTest(unittest.TestCase):
         tools = response["result"]["tools"]
         self.assertEqual([t["name"] for t in tools],
                          list(TOOL_SAMPLES.keys()))
-        self.assertEqual(len(tools), 77)
+        self.assertEqual(len(tools), 87)
         for tool in tools:
             schema = tool["inputSchema"]
             self.assertEqual(schema["type"], "object")
@@ -423,7 +453,17 @@ class DoctorMcpTest(unittest.TestCase):
                                      "audit_ifta_fuel",
                                      "audit_stripe_payout",
                                      "audit_google_ads_spend",
-                                     "audit_klaviyo_list") else ())
+                                     "audit_klaviyo_list",
+                                     "audit_amazon_settlement",
+                                     "audit_gorgias_ticket",
+                                     "audit_hubspot_contact",
+                                     "audit_intercom_fin",
+                                     "audit_jira_issue",
+                                     "audit_mailchimp_audience",
+                                     "audit_pipedrive_deal",
+                                     "audit_quickbooks_invoice",
+                                     "audit_salesforce_lead",
+                                     "audit_xero_invoice") else ())
                 if name == "audit_ifta_fuel":
                     extra = extra + (os.path.join(
                         REPOS, "ifta-fuel-doctor/samples/fuel.csv"),)
@@ -456,11 +496,15 @@ class DoctorMcpTest(unittest.TestCase):
                     expected = dict(expected)
                     expected["summary"] = dict(expected["summary"])
                     expected["summary"].pop("file", None)
-                if name == "audit_freshdesk_ticket":
-                    # freshdesk-ticket-doctor stamps its report with
-                    # the current time in as_of, which differs between
-                    # the server run and the direct run, so compare
-                    # everything except that one field.
+                if name in ("audit_freshdesk_ticket",
+                            "audit_amazon_settlement",
+                            "audit_gorgias_ticket",
+                            "audit_jira_issue",
+                            "audit_pipedrive_deal"):
+                    # These CLIs stamp their report with the current
+                    # time in as_of, which differs between the server
+                    # run and the direct run, so compare everything
+                    # except that one field.
                     actual = dict(actual)
                     actual.pop("as_of", None)
                     expected = dict(expected)

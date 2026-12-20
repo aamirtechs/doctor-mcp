@@ -1034,6 +1034,12 @@ def main(argv=None):
             print("error: --as-of %r is not a readable date"
                   % args.as_of, file=sys.stderr)
             return 2
+    # January of year 1 is the earliest representable cutoff.
+    max_months = (as_of.year - 1) * 12 + as_of.month - 1
+    if args.stale_months > max_months:
+        print("error: --stale-months cannot exceed %d for audit date %s"
+              % (max_months, as_of.date()), file=sys.stderr)
+        return 2
     try:
         handle = open_input(args.csv_file)
         close_handle = handle is not sys.stdin

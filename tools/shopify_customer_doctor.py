@@ -611,7 +611,49 @@ def render_text(summary, findings, opts):
     return "\n".join(lines) + "\n"
 
 
-def render_csv(findings):
+def diff_customers(old_rows, new_rows):
+    def index(rows):
+        by_email = defaultdict(list)
+        for row in rows:
+            email = row["email"].strip().casefold()
+            if email:
+                by_email[email].append(row)
+        return by_email
+
+    old, new = index(old_rows), index(new_rows)
+    changed, ambiguous = {}, []
+    for email in sorted(old.keys() & new.keys()):
+        if len(old[email]) != 1 or len(new[email]) != 1:
+            ambiguous.append(email)
+            continue
+        before, after = old[email][0], new[email][0]
+        fields = {}
+        for key in ("accepts_email", "accepts_sms", "total_orders", "tags"):
+            if key in before and key in after:
+                a, b = before[key].strip(), after[key].strip()
+                if a != b:
+                    fields[key] = {"old": a, "new": b}
+        if fields:
+            changed[email] = fields
+    return {"added": sorted(new.keys() - old.keys()),
+            "removed": sorted(old.keys() - new.keys()),
+            "changed": changed, "ambiguous": ambiguous}
+
+
+def diff_lines(diff):
+    for group in ("added", "removed", "ambiguous"):
+        for email in diff[group]:
+            yield group, email, group.capitalize()
+    labels = {"accepts_email": "Accepts Email Marketing",
+              "accepts_sms": "Accepts SMS Marketing",
+              "total_orders": "Total Orders", "tags": "Tags"}
+    for email, fields in diff["changed"].items():
+        for key, values in fields.items():
+            yield "changed", email, "%s: %s -> %s" % (
+                labels[key], values["old"], values["new"])
+
+
+def render_csv(findings, diff=None):
     buf = io.StringIO()
     writer = csv.writer(buf)
     writer.writerow(["severity", "code", "row", "customer",
@@ -619,6 +661,10 @@ def render_csv(findings):
     for f in findings:
         writer.writerow([f.severity, f.code, f.row, f.customer,
                          f.message, f.fix])
+    if diff is not None:
+        for group, email, message in diff_lines(diff):
+            writer.writerow(["info", "diff_" + group, "", email,
+                             message, ""])
     return buf.getvalue()
 
 
@@ -668,6 +714,8 @@ def build_parser():
                     "contradictions, incomplete addresses, "
                     "spend contradictions and bad data.")
     p.add_argument("csv_file", help="Shopify customers CSV path")
+    p.add_argument("--diff", metavar="OLD.csv",
+                   help="compare customers to an older export by email")
     p.add_argument("--format", choices=["text", "json", "csv"],
                    default="text")
     p.add_argument("--json", action="store_true",
@@ -693,6 +741,10 @@ def main(argv=None):
     fmt = "json" if args.json else args.format
     try:
         rows, header = load_rows(args.csv_file)
+        diff = None
+        if args.diff is not None:
+            old_rows, _ = load_rows(args.diff)
+            diff = diff_customers(old_rows, rows)
     except UsageError as exc:
         print("error: %s" % exc, file=sys.stderr)
         return 2
@@ -701,15 +753,21 @@ def main(argv=None):
     findings = audit(rows, opts)
     summary = summarize(rows, findings)
     if fmt == "json":
-        report = json.dumps(
-            {"tool": "shopify-customer-doctor", "version": VERSION,
-             "summary": summary,
-             "findings": [f.as_dict() for f in findings]},
-            indent=2) + "\n"
+        data = {"tool": "shopify-customer-doctor", "version": VERSION,
+                "summary": summary,
+                "findings": [f.as_dict() for f in findings]}
+        if diff is not None:
+            data["diff"] = diff
+        report = json.dumps(data, indent=2) + "\n"
     elif fmt == "csv":
-        report = render_csv(findings)
+        report = render_csv(findings, diff)
     else:
         report = render_text(summary, findings, opts)
+        if diff is not None:
+            lines = ["%s: %s" % (email, message)
+                     for _, email, message in diff_lines(diff)]
+            report += "\nCustomer changes\n"
+            report += "\n".join(lines or ["No changes"]) + "\n"
     if args.out:
         try:
             with open(args.out, "w", encoding="utf-8") as fh:

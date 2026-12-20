@@ -1,5 +1,35 @@
 # Changelog
 
+## 1.7.0 - 2026-12-20
+
+- Ten new audit tools, for eighty-seven in total, each wrapping a
+  vendored doctor CLI published on GitHub between 2026-12-16 and
+  2026-12-20 and vendored byte-identical from its local source copy
+  (see VENDORED.md): `audit_amazon_settlement`,
+  `audit_gorgias_ticket`, `audit_hubspot_contact`,
+  `audit_intercom_fin`, `audit_jira_issue`,
+  `audit_mailchimp_audience`, `audit_pipedrive_deal`,
+  `audit_quickbooks_invoice`, `audit_salesforce_lead`, and
+  `audit_xero_invoice`.
+- Tool options mirror each CLI's flags. File-output, output-format,
+  and exit-code flags (`--out`, `--format`, `--json`, `--check`,
+  `--strict`, `--version`) remain unexposed, as does the `--fail-on`
+  exit-code gate; the server always passes `--fail-on never` to all
+  ten CLIs, which exit 1 on errors by default, so a completed audit
+  returns its report. The file-writing `--cleanup-out` /
+  `--suppress-out` flags (hubspot-contact-doctor,
+  mailchimp-audience-doctor, salesforce-lead-doctor) and
+  `--review-out` / `--follow-up-out` flags (intercom-fin-doctor) are
+  also unexposed; the cleanup and review candidate counts are
+  already in the JSON report.
+- Eleven existing engines refreshed byte-identical from live repo
+  heads, picking up merged contributor fixes.
+- Test suite extended: every new tool is compared against its
+  vendored CLI on its sample file, so all eighty-seven tools are
+  covered. The amazon-settlement, gorgias-ticket, jira-issue, and
+  pipedrive-deal comparisons ignore only the report's `as_of` field,
+  which those CLIs stamp with the current time.
+
 ## 1.6.0 - 2026-12-15
 
 - Two new audit tools, for seventy-seven in total, each wrapping a

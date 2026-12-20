@@ -51,6 +51,7 @@ Usage:
 import argparse
 import csv
 import json
+import os
 import re
 import sys
 from datetime import datetime, timezone
@@ -565,6 +566,34 @@ def summarize(terms, attributes, findings):
             "per_attribute": rows}
 
 
+def render_top_attributes(attributes, findings):
+    """Render the three attributes with the most findings."""
+    counts = {}
+    for finding in findings:
+        if finding.rule in ("malformed-row", "missing-attribute"):
+            continue
+        key = normalize_name(finding.attribute)
+        if key not in attributes:
+            continue
+        row = counts.setdefault(key, {"errors": 0, "warnings": 0})
+        if finding.severity == "error":
+            row["errors"] += 1
+        elif finding.severity == "warning":
+            row["warnings"] += 1
+    rows = [(attributes[key]["name"], row["errors"] + row["warnings"],
+             row["errors"], row["warnings"])
+            for key, row in counts.items()]
+    rows.sort(key=lambda row: (-row[1], row[0].casefold(), row[0]))
+    if not rows:
+        return []
+    width = max([len("attribute")] + [len(row[0]) for row in rows[:3]])
+    lines = ["", "Attributes with the most findings:",
+             "%-*s %8s %6s %8s"
+             % (width, "attribute", "findings", "errors", "warnings")]
+    lines.extend("%-*s %8d %6d %8d" % (width, *row) for row in rows[:3])
+    return lines
+
+
 def render_text(terms, attributes, findings, summary):
     """Render the text report."""
     lines = [str(item) for item in findings]
@@ -574,6 +603,15 @@ def render_text(terms, attributes, findings, summary):
                  "warnings: %(warnings)d" % summary)
     lines.append("Total products: %(total_products)d"
                  % summary)
+    most_empty = min(summary["per_attribute"],
+                     key=lambda row: (-row["empty_terms"],
+                                      row["attribute"]),
+                     default=None)
+    if most_empty is not None and most_empty["empty_terms"]:
+        count = most_empty["empty_terms"]
+        lines.append("Most empty terms: %s (%d empty %s)"
+                     % (most_empty["attribute"], count,
+                        "term" if count == 1 else "terms"))
     lines.append("Duplicate terms: %(duplicate_terms)d, empty "
                  "terms: %(empty_terms)d, inconsistent slugs: "
                  "%(inconsistent_slugs)d, per-product attributes: "
@@ -592,6 +630,7 @@ def render_text(terms, attributes, findings, summary):
                         row["terms"], row["products"],
                         row["empty_terms"],
                         row["single_product_terms"]))
+    lines.extend(render_top_attributes(attributes, findings))
     if summary["findings"] == 0:
         lines.append("")
         lines.append("All attributes clean.")
@@ -603,6 +642,34 @@ def render_json(terms, attributes, findings, summary):
     report = dict(summary)
     report["findings"] = [item.as_dict() for item in findings]
     return json.dumps(report, indent=2) + "\n"
+
+
+def write_merge_suggestions(path, terms):
+    """Write one row per duplicate group, keeping its first spelling."""
+    groups = {}
+    for term in terms:
+        key = (term["attribute_key"], term["term_key"])
+        groups.setdefault(key, []).append(term)
+
+    with open(path, "w", encoding="utf-8", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["attribute", "canonical_term", "duplicate_terms", "slugs_to_merge"])
+        for group in groups.values():
+            if len(group) < 2:
+                continue
+            first = group[0]
+            duplicates = group[1:]
+            names = dict.fromkeys(term["term"] for term in duplicates)
+            slugs = dict.fromkeys(term["slug"] for term in duplicates
+                                  if term["slug"] and term["slug"] != first["slug"])
+            writer.writerow([first["attribute"], first["term"],
+                             "; ".join(names), "; ".join(slugs)])
+
+
+def same_file(left, right):
+    if os.path.realpath(left) == os.path.realpath(right):
+        return True
+    return os.path.exists(left) and os.path.exists(right) and os.path.samefile(left, right)
 
 
 def parse_min_products(text):
@@ -646,6 +713,8 @@ def build_parser():
                         help="exit 1 if any error is found")
     parser.add_argument("--strict", action="store_true",
                         help="with --check, also exit 1 on warnings")
+    parser.add_argument("--suggest-merges", metavar="CSV",
+                        help="write duplicate-term groups and their slugs to a CSV file")
     parser.add_argument("--out", default=None,
                         help="write the report to a file")
     return parser
@@ -674,6 +743,16 @@ def main(argv=None):
         report = render_json(terms, attributes, findings, summary)
     else:
         report = render_text(terms, attributes, findings, summary)
+    if args.suggest_merges is not None:
+        try:
+            if same_file(args.suggest_merges, args.csv_file) or (
+                    args.out is not None and same_file(args.suggest_merges, args.out)):
+                print("error: merge suggestions need a separate output file", file=sys.stderr)
+                return 2
+            write_merge_suggestions(args.suggest_merges, terms)
+        except OSError as exc:
+            print("error: cannot write %s: %s" % (args.suggest_merges, exc), file=sys.stderr)
+            return 2
     if args.out is not None:
         try:
             with open(args.out, "w", encoding="utf-8") as handle:

@@ -140,7 +140,7 @@ def parse_rating(text):
         value = float(text)
     except ValueError:
         return None
-    if value != int(value):
+    if not value.is_integer():
         return None
     value = int(value)
     if value < 1 or value > 5:
@@ -234,6 +234,7 @@ def parse_csv(path, as_of):
         replied_column = find_column(
             header, ("replied", "owner_replied", "has_reply",
                      "reply", "answered"))
+        verified_column = find_column(header, ("verified_owner",))
         seen_ids = set()
         for line_number, row in enumerate(reader, start=2):
             if not row or all(not cell.strip() for cell in row):
@@ -303,6 +304,8 @@ def parse_csv(path, as_of):
                 "status": status,
                 "replied": (parse_replied(cells[replied_column])
                             if replied_column else False),
+                "verified_owner": (parse_replied(cells[verified_column])
+                                   if verified_column else False),
                 "line": line_number})
     return reviews, findings
 
@@ -442,11 +445,14 @@ def summarize(reviews, findings, as_of,
             if review["product_name"]:
                 name = review["product_name"]
                 break
-        unreplied_negatives = sum(
-            1 for review in product_reviews
+        negative_reviews = [
+            review for review in product_reviews
             if review["status"] == "approved"
             and review["rating"] is not None
-            and review["rating"] <= 2 and not review["replied"])
+            and review["rating"] <= 2 and not review["replied"]]
+        unreplied_negatives = len(negative_reviews)
+        verified_negatives = sum(
+            review.get("verified_owner", False) for review in negative_reviews)
         per_product.append({
             "product_id": product_id,
             "product_name": name,
@@ -455,7 +461,8 @@ def summarize(reviews, findings, as_of,
             "distribution": {"1": distribution[1], "2": distribution[2],
                              "3": distribution[3], "4": distribution[4],
                              "5": distribution[5]},
-            "unreplied_negatives": unreplied_negatives})
+            "unreplied_negatives": unreplied_negatives,
+            "verified_unreplied_negatives": verified_negatives})
     return {"reviews": len(reviews),
             "findings": len(findings),
             "errors": errors,
@@ -469,7 +476,7 @@ def summarize(reviews, findings, as_of,
             "per_product": per_product}
 
 
-def render_text(reviews, findings, summary):
+def render_text(reviews, findings, summary, as_of=None):
     """Render the text report."""
     lines = [str(item) for item in findings]
     lines.append("")
@@ -492,12 +499,32 @@ def render_text(reviews, findings, summary):
         distribution = row["distribution"]
         lines.append(
             "%s %s: %d reviews, avg %.2f, "
-            "5:%d 4:%d 3:%d 2:%d 1:%d, unreplied negatives: %d"
+            "5:%d 4:%d 3:%d 2:%d 1:%d, unreplied negatives: %d (%d verified)"
             % (row["product_id"], row["product_name"] or "(no name)",
                row["reviews"], row["average_rating"],
                distribution["5"], distribution["4"],
                distribution["3"], distribution["2"],
-               distribution["1"], row["unreplied_negatives"]))
+               distribution["1"], row["unreplied_negatives"],
+               row["verified_unreplied_negatives"]))
+    queue = sorted(
+        (review for review in reviews
+         if review["status"] == "approved"
+         and review["rating"] is not None and review["rating"] <= 2
+         and not review["replied"]),
+        key=lambda review: (review["date"] is None,
+                            review["date"] or datetime.max.replace(
+                                tzinfo=timezone.utc)))
+    if queue:
+        lines.extend(["", "Reply queue (oldest first):",
+                      "Review | Product | Rating | Days waiting"])
+        for review in queue:
+            waiting = "unknown"
+            if as_of is not None and review["date"] is not None:
+                waiting = "%.1f" % (
+                    (as_of - review["date"]).total_seconds() / 86400.0)
+            lines.append("%s | %s | %d | %s" % (
+                review["id"], review["product_id"] or "(no product)",
+                review["rating"], waiting))
     if summary["findings"] == 0:
         lines.append("")
         lines.append("All reviews clean.")
@@ -532,6 +559,11 @@ def build_parser():
                         help="a product with fewer reviews than "
                         "this has too few reviews "
                         "(default: %d)" % DEFAULT_MIN_REVIEWS)
+    parser.add_argument("--fake-author-count", type=int,
+                        default=DEFAULT_FAKE_AUTHOR_COUNT,
+                        help="minimum reviews from one email to "
+                        "flag an author burst (at least 1, "
+                        "default: %d)" % DEFAULT_FAKE_AUTHOR_COUNT)
     parser.add_argument("--as-of", default=None,
                         help="date to compare timestamps against, "
                         "for example 2026-11-18 (default: now)")
@@ -557,6 +589,10 @@ def main(argv=None):
         print("error: --min-reviews must be at least 0",
               file=sys.stderr)
         return 2
+    if args.fake_author_count < 1:
+        print("error: --fake-author-count must be at least 1",
+              file=sys.stderr)
+        return 2
     if args.as_of is None:
         as_of = datetime.now(timezone.utc)
     else:
@@ -572,14 +608,15 @@ def main(argv=None):
         return 2
     findings.extend(audit(reviews, as_of,
                           reply_days=args.reply_days,
-                          min_reviews=args.min_reviews))
+                          min_reviews=args.min_reviews,
+                          fake_author_count=args.fake_author_count))
     summary = summarize(reviews, findings, as_of,
                         reply_days=args.reply_days,
                         min_reviews=args.min_reviews)
     if args.json:
         report = render_json(reviews, findings, summary)
     else:
-        report = render_text(reviews, findings, summary)
+        report = render_text(reviews, findings, summary, as_of)
     if args.out is not None:
         try:
             with open(args.out, "w", encoding="utf-8") as handle:

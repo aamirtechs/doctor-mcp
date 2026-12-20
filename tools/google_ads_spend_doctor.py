@@ -41,7 +41,8 @@ FIELD_HEADERS = {
     "keyword": ["keyword", "keyword text"],
     "search_term": ["search term", "search terms",
                     "matched search term"],
-    "match_type": ["match type", "keyword match type"],
+    "match_type": ["match type", "keyword match type",
+                   "keyword type", "criterion type", "type"],
     "impressions": ["impressions", "impr", "impression"],
     "clicks": ["clicks", "click"],
     "cost": ["cost", "spend", "amount spent"],
@@ -189,6 +190,18 @@ def canonical_match_type(raw):
     if text in KNOWN_MATCH_TYPES:
         return text
     return None
+
+
+def editor_keyword(raw):
+    """Decode Editor keyword notation after CSV quoting has been removed."""
+    text = raw.strip()
+    for left, right, match in (("[", "]", "exact"), ('"', '"', "phrase")):
+        if text.startswith(left) and text.endswith(right):
+            term = text[1:-1].strip()
+            return (term, match) if term else (raw, "")
+    if not text or text.startswith(("[", '"', "-")) or text.endswith(("]", '"')):
+        return raw, ""
+    return text, "broad"
 
 
 def prepare(rows):
@@ -883,8 +896,13 @@ def load_rows(path):
     for idx, cells in enumerate(all_rows[:25]):
         lower = [normalize_header(c) for c in cells]
         candidate = {}
+        has_keyword = any(h in lower for h in FIELD_HEADERS["keyword"])
         for field, spellings in FIELD_HEADERS.items():
             for spelling in spellings:
+                # Generic Editor headers like Type have other meanings
+                # on campaign and location reports.
+                if not has_keyword and spelling in ("criterion type", "type"):
+                    continue
                 if spelling in lower:
                     candidate[field] = lower.index(spelling)
                     break
@@ -918,6 +936,9 @@ def load_rows(path):
                for v in label_values):
             total_rows += 1
             continue
+        if "keyword" in record and "match_type" not in record:
+            record["keyword"], record["match_type"] = editor_keyword(
+                record["keyword"])
         rows.append(record)
     meta = {"preamble_rows": preamble, "total_rows": total_rows}
     return rows, header, col_for, meta

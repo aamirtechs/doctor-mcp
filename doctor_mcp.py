@@ -17,7 +17,7 @@ import sys
 import tempfile
 
 SERVER_NAME = "doctor-mcp"
-SERVER_VERSION = "1.6.0"
+SERVER_VERSION = "1.7.0"
 SUPPORTED_PROTOCOL_VERSIONS = ("2024-11-05", "2025-03-26")
 DEFAULT_PROTOCOL_VERSION = "2025-03-26"
 
@@ -281,6 +281,34 @@ TOOLS = [
         ],
     },
     {
+        "name": 'audit_amazon_settlement',
+        "module": 'amazon_settlement_doctor.py',
+        "description": (
+            'Audit an Amazon Seller Central settlement report (flat file '
+            'V2, TSV or CSV) offline for totals that do not add up, '
+            'duplicate lines, over refunds, fee rate outliers, reserve '
+            'holds, and repeated small adjustment leaks. Pass the '
+            'settlement report contents as csv. Returns the full audit '
+            'report as JSON.'
+        ),
+        "fixed_args": ["--fail-on", "never"],
+        "options": [
+            ('tolerance', '--tolerance', "value",
+             _num_prop('Money difference allowed before a total or refund mismatch is flagged.', 0.01)),
+            ('max_fee_rate', '--max-fee-rate', "value",
+             _num_prop('Fees as a share of item price above which a SKU is flagged, as a fraction.', 0.5)),
+            ('leak_count', '--leak-count', "value",
+             _int_prop('Repeated small adjustment lines of one description before a leak is flagged; 0 switches the check off.', 3)),
+            ('leak_max_amount', '--leak-max-amount', "value",
+             _num_prop('Largest absolute amount that still counts as a small adjustment line.', 5.0)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+            ('verbose', '--verbose', "flag",
+             {"type": "boolean", "description": 'Show every finding, not just examples.', "default": False}),
+            ('max_examples', '--max-examples', "value",
+             _int_prop('Example findings per check code in text mode.', 5)),
+        ],
+    },
+    {
         "name": 'audit_broker_credit',
         "module": 'broker_credit_doctor.py',
         "description": (
@@ -485,6 +513,36 @@ TOOLS = [
         ],
     },
     {
+        "name": 'audit_gorgias_ticket',
+        "module": 'gorgias_ticket_doctor.py',
+        "description": (
+            'Audit a Gorgias tickets CSV export for unassigned, unreplied, '
+            'stale, snoozed-forever, duplicated, and unhappy-but-closed '
+            'tickets. Pass the CSV export contents as csv. Returns the full '
+            'audit report as JSON.'
+        ),
+        "fixed_args": ["--fail-on", "never"],
+        "options": [
+            ('first_response_hours', '--first-response-hours', "value",
+             _num_prop('An open ticket with no first response more than this many hours after creation is late.', 4)),
+            ('stale_days', '--stale-days', "value",
+             _int_prop('An open or snoozed ticket with no activity for more than this many days is stale.', 14)),
+            ('dup_days', '--dup-days', "value",
+             _int_prop('Two not-closed tickets from the same customer with the same or near-same subject within this many days are duplicates.', 7)),
+            ('urgent_days', '--urgent-days', "value",
+             _int_prop('An urgent ticket open more than this many days is an error.', 1)),
+            ('high_days', '--high-days', "value",
+             _int_prop('A high priority ticket open more than this many days is a warning.', 3)),
+            ('many_messages', '--many-messages', "value",
+             _int_prop('An open ticket with at least this many messages is flagged; 0 switches the check off.', 20)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+            ('verbose', '--verbose', "flag",
+             {"type": "boolean", "description": 'Show every finding, not just examples.', "default": False}),
+            ('max_examples', '--max-examples', "value",
+             _int_prop('Example findings per check code in text mode.', 5)),
+        ],
+    },
+    {
         "name": 'audit_google_ads_spend',
         "module": 'google_ads_spend_doctor.py',
         "description": (
@@ -504,6 +562,34 @@ TOOLS = [
              _int_prop('Minimum clicks before a zero-conversion row is flagged as an error, so small samples are not judged.', 10)),
             ('target_cpa', '--target-cpa', "value",
              {"type": "number", "description": 'Flag rows whose cost per conversion is above this. Default: twice the account median row CPA.'}),
+            ('verbose', '--verbose', "flag",
+             {"type": "boolean", "description": 'Show every finding, not just examples.', "default": False}),
+            ('max_examples', '--max-examples', "value",
+             _int_prop('Example findings per check code in text mode.', 3)),
+        ],
+    },
+    {
+        "name": 'audit_hubspot_contact',
+        "module": 'hubspot_contact_doctor.py',
+        "description": (
+            'Audit a HubSpot contacts CSV export offline: invalid and '
+            'mistyped addresses, duplicates by email and phone, missing '
+            'name, company, owner and phone, lifecycle and lead status '
+            'contradictions, opted-out contacts in a mailable export, '
+            'never-engaged and stale contacts, and role, disposable and '
+            'free-mail addresses. Pass the CSV export contents as csv. '
+            'Returns the full audit report as JSON.'
+        ),
+        "fixed_args": ["--fail-on", "never"],
+        "options": [
+            ('stale_days', '--stale-days', "value",
+             _int_prop('Days with no activity before a contact counts as stale; exactly this many counts.', 180)),
+            ('never_engaged_days', '--never-engaged-days', "value",
+             _int_prop('Minimum contact age before no activity ever counts as never engaged.', 30)),
+            ('bulk_threshold', '--bulk-threshold', "value",
+             _int_prop('Same-day same-source contacts needed to flag a bulk import smell, when they are also at least 20 percent of the export.', 10)),
+            ('as_of', '--as-of', "value",
+             _str_prop('Judge staleness as of this date, as YYYY-MM-DD. Default: newest date in the file.')),
             ('verbose', '--verbose', "flag",
              {"type": "boolean", "description": 'Show every finding, not just examples.', "default": False}),
             ('max_examples', '--max-examples', "value",
@@ -542,6 +628,35 @@ TOOLS = [
              {"type": "boolean", "description": 'Show every finding, not just examples.', "default": False}),
             ('max_examples', '--max-examples', "value",
              _int_prop('Findings shown per code in the text report.', 5)),
+        ],
+    },
+    {
+        "name": 'audit_intercom_fin',
+        "module": 'intercom_fin_doctor.py',
+        "description": (
+            'Audit an Intercom conversations CSV export offline, with a '
+            'focus on Fin: resolutions the customer rated badly, reopened '
+            'or marked not helpful, dropped escalations, resolutions with '
+            'no source, stale and unassigned open work, CSAT '
+            'contradictions, duplicates and bad dates. Pass the CSV export '
+            'contents as csv. Returns the full audit report as JSON.'
+        ),
+        "fixed_args": ["--fail-on", "never"],
+        "options": [
+            ('stale_days', '--stale-days', "value",
+             _int_prop('Days with no update before an open conversation counts as stale; exactly this many counts.', 7)),
+            ('escalation_days', '--escalation-days', "value",
+             _int_prop('Days open before a Fin-routed or priority conversation counts as aging; exactly this many counts.', 3)),
+            ('first_response_sla_minutes', '--first-response-sla-minutes', "value",
+             _int_prop('First response target in minutes.', 240)),
+            ('low_csat_threshold', '--low-csat-threshold', "value",
+             _int_prop('Ratings at or below this count as low CSAT.', 2)),
+            ('as_of', '--as-of', "value",
+             _str_prop('Judge aging as of this date, as YYYY-MM-DD. Default: newest date in the file.')),
+            ('verbose', '--verbose', "flag",
+             {"type": "boolean", "description": 'Show every finding, not just examples.', "default": False}),
+            ('max_examples', '--max-examples', "value",
+             _int_prop('Example findings per check code in text mode.', 3)),
         ],
     },
     {
@@ -588,6 +703,27 @@ TOOLS = [
             ('max_mpg', '--max-mpg', "value",
              _num_prop('A fleet MPG above this is flagged as implausible.', 8.0)),
             ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_jira_issue',
+        "module": 'jira_issue_doctor.py',
+        "description": (
+            'Audit a Jira issues CSV export for done issues with no '
+            'resolution, overdue and stale open issues, unassigned high '
+            'priority work, missing story points, and backlog '
+            'contradictions. Pass the CSV export contents as csv. Returns '
+            'the full audit report as JSON.'
+        ),
+        "fixed_args": ["--fail-on", "never"],
+        "options": [
+            ('stale_days', '--stale-days', "value",
+             _int_prop('An open issue not updated for at least this many days is stale.', 30)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+            ('verbose', '--verbose', "flag",
+             {"type": "boolean", "description": 'Show every finding, not just examples.', "default": False}),
+            ('max_examples', '--max-examples', "value",
+             _int_prop('Example findings per check code in text mode.', 5)),
         ],
     },
     {
@@ -658,6 +794,29 @@ TOOLS = [
         ],
     },
     {
+        "name": 'audit_mailchimp_audience',
+        "module": 'mailchimp_audience_doctor.py',
+        "description": (
+            'Audit a Mailchimp audience CSV export offline for status '
+            'contradictions, consent proof, engagement rot, tag hygiene, '
+            'duplicates, and cleanup candidates. Pass the CSV export '
+            'contents as csv. Returns the full audit report as JSON.'
+        ),
+        "fixed_args": ["--fail-on", "never"],
+        "options": [
+            ('stale_days', '--stale-days', "value",
+             _int_prop('Days with no update, open or click before a subscriber is stale.', 180)),
+            ('bulk_threshold', '--bulk-threshold', "value",
+             _int_prop('Same-day same-source contacts needed to flag a bulk import smell.', 10)),
+            ('as_of', '--as-of', "value",
+             _str_prop('Judge staleness as of this date, as YYYY-MM-DD. Default: newest date in the file.')),
+            ('verbose', '--verbose', "flag",
+             {"type": "boolean", "description": 'Show every finding, not just examples.', "default": False}),
+            ('max_examples', '--max-examples', "value",
+             _int_prop('Example findings per check code in text mode.', 3)),
+        ],
+    },
+    {
         "name": 'audit_merchant_feed',
         "module": 'merchant_feed_doctor.py',
         "description": (
@@ -687,6 +846,91 @@ TOOLS = [
              _int_prop('Example findings per check code in text mode.', 3)),
             ('verbose', '--verbose', "flag",
              {"type": "boolean", "description": 'Expand summarized warnings (no additional images, missing shipping) into per-row findings.', "default": False}),
+        ],
+    },
+    {
+        "name": 'audit_pipedrive_deal',
+        "module": 'pipedrive_deal_doctor.py',
+        "description": (
+            'Audit a Pipedrive deals CSV export offline: rotting deals, '
+            'missing close dates, probability and stage contradictions, '
+            'duplicate deals, mixed currencies, and forecast hygiene. Pass '
+            'the CSV export contents as csv. Returns the full audit report '
+            'as JSON.'
+        ),
+        "fixed_args": ["--fail-on", "never"],
+        "options": [
+            ('stale_days', '--stale-days', "value",
+             _int_prop('Days with no activity before an open deal with no next activity is rotting; 0 switches rotting off.', 14)),
+            ('overdue_days', '--overdue-days', "value",
+             _int_prop('Days past the expected close date before it is an error instead of a warning.', 30)),
+            ('high_value', '--high-value', "value",
+             _num_prop('Value at or above which a deal won the day it was created is flagged.', 10000)),
+            ('dup_days', '--dup-days', "value",
+             _int_prop('Window for duplicate open deals; 0 means no window.', 90)),
+            ('as_of', '--as-of', "value",
+             _str_prop('Judge staleness, rotting, and future dates as of this date, as YYYY-MM-DD.')),
+            ('verbose', '--verbose', "flag",
+             {"type": "boolean", "description": 'Show every finding, not just examples.', "default": False}),
+            ('max_examples', '--max-examples', "value",
+             _int_prop('Example findings per check code in text mode.', 5)),
+        ],
+    },
+    {
+        "name": 'audit_quickbooks_invoice',
+        "module": 'quickbooks_invoice_doctor.py',
+        "description": (
+            'Audit a QuickBooks Online invoices CSV export offline: '
+            'duplicate numbers, line items that do not sum to the total, '
+            'paid invoices with an open balance, overdue aging, missing '
+            'customers, due dates and terms, voided balances and currency '
+            'mixing. Pass the CSV export contents as csv. Returns the full '
+            'audit report as JSON.'
+        ),
+        "fixed_args": ["--fail-on", "never"],
+        "options": [
+            ('as_of', '--as-of', "value",
+             _str_prop('Date overdue, stale and future checks are measured against, as YYYY-MM-DD. Default: today.')),
+            ('tolerance', '--tolerance', "value",
+             _num_prop('Allowed rounding gap for money checks.', 0.01)),
+            ('stale_days', '--stale-days', "value",
+             _int_prop('Flag unpaid invoices older than this many days.', 90)),
+            ('concentration_threshold', '--concentration-threshold', "value",
+             _num_prop('Flag one customer owing more than this percent of the open balance.', 50)),
+            ('currency', '--currency', "value",
+             _str_prop('Expected currency, for example USD; invoices in another currency are errors.')),
+            ('verbose', '--verbose', "flag",
+             {"type": "boolean", "description": 'Show every finding, not just examples.', "default": False}),
+            ('max_examples', '--max-examples', "value",
+             _int_prop('Example findings per check code in text mode.', 3)),
+        ],
+    },
+    {
+        "name": 'audit_salesforce_lead',
+        "module": 'salesforce_lead_doctor.py',
+        "description": (
+            'Audit a Salesforce Leads CSV export offline: invalid and '
+            'mistyped addresses, duplicates by email and phone, missing '
+            'last name, company, owner, email and phone, converted leads in '
+            'open statuses, opted-out and do-not-call leads in a working '
+            'export, never-contacted New leads, stale open leads, and role, '
+            'disposable and free-mail addresses. Pass the CSV export '
+            'contents as csv. Returns the full audit report as JSON.'
+        ),
+        "fixed_args": ["--fail-on", "never"],
+        "options": [
+            ('stale_days', '--stale-days', "value",
+             _int_prop('Days with no activity before an open lead counts as stale; exactly this many counts.', 90)),
+            ('new_lead_days', '--new-lead-days', "value",
+             _int_prop('Days a New lead can sit with no activity before it counts as never contacted; exactly this many counts.', 7)),
+            ('bulk_threshold', '--bulk-threshold', "value",
+             _int_prop('Leads created in the same minute needed to flag a bulk import smell, when they are also at least 20 percent of the export.', 10)),
+            ('as_of', '--as-of', "value",
+             _str_prop('Judge staleness as of this date, as YYYY-MM-DD. Default: newest date in the file.')),
+            ('verbose', '--verbose', "flag",
+             {"type": "boolean", "description": 'Show every finding, not just examples.', "default": False}),
+            ('max_examples', '--max-examples', "value",
+             _int_prop('Example findings per check code in text mode.', 3)),
         ],
     },
     {
@@ -1541,6 +1785,37 @@ TOOLS = [
             ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
             ('max_admins', '--max-admins', "value",
              _int_prop('Maximum administrator accounts before a warning.', 3)),
+        ],
+    },
+    {
+        "name": 'audit_xero_invoice',
+        "module": 'xero_invoice_doctor.py',
+        "description": (
+            'Audit a Xero invoices CSV export offline: duplicate numbers, '
+            'PAID invoices with an AmountDue, AUTHORISED invoices with '
+            'nothing due, AmountPaid plus AmountDue not matching Total, '
+            'overdue aging, stale drafts, voided balances and currency '
+            'mixing. Pass the CSV export contents as csv. Returns the full '
+            'audit report as JSON.'
+        ),
+        "fixed_args": ["--fail-on", "never"],
+        "options": [
+            ('as_of', '--as-of', "value",
+             _str_prop('Date overdue, stale and future checks are measured against, as YYYY-MM-DD. Default: today.')),
+            ('tolerance', '--tolerance', "value",
+             _num_prop('Allowed rounding gap for money checks.', 0.01)),
+            ('stale_days', '--stale-days', "value",
+             _int_prop('Flag DRAFT and SUBMITTED invoices older than this many days.', 30)),
+            ('concentration_threshold', '--concentration-threshold', "value",
+             _num_prop('Flag one contact owing more than this percent of the open balance.', 50)),
+            ('reference_threshold', '--reference-threshold', "value",
+             _num_prop('Flag the file when more than this percent of invoices have no reference.', 50)),
+            ('currency', '--currency', "value",
+             _str_prop('Expected currency, for example NZD; invoices in another currency are errors.')),
+            ('verbose', '--verbose', "flag",
+             {"type": "boolean", "description": 'Show every finding, not just examples.', "default": False}),
+            ('max_examples', '--max-examples', "value",
+             _int_prop('Example findings per check code in text mode.', 3)),
         ],
     },
     {

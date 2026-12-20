@@ -84,7 +84,11 @@ README and CHANGELOG:
   --active-plugins file is given. The site
   prefix is auto-detected as the most common
   prefix of the core tables in the export,
-  default wp_, and a table's plugin prefix is
+  default wp_, unless --prefix is given, in
+  which case that value is used as-is
+  (including its trailing underscore) instead
+  of auto-detection everywhere the prefix is
+  used, and a table's plugin prefix is
   the first segment after the site prefix, so
   wp_woocommerce_sessions has prefix
   woocommerce. Matching is normalized
@@ -459,6 +463,22 @@ def detect_site_prefix(tables):
         if counts[prefix] > counts[best]:
             best = prefix
     return best
+
+
+def resolve_site_prefix(tables, site_prefix=None, prefix=None):
+    """Return the effective site table prefix.
+
+    An explicitly given prefix (the --prefix flag,
+    passed as prefix or site_prefix) is used as-is,
+    including its trailing underscore, instead of
+    auto-detection. With neither given, the prefix
+    is auto-detected from the core tables.
+    """
+    if prefix is not None:
+        return prefix
+    if site_prefix is not None:
+        return site_prefix
+    return detect_site_prefix(tables)
 
 
 def is_multisite_prefix(prefix, site_prefix):
@@ -867,7 +887,7 @@ def check_missing_core(tables, site_prefix):
                 "database", "missing-core", "error",
                 "core table %s is missing from the export, "
                 "so check whether the export is complete "
-                "or the table was dropped" % canonical))
+                "or the table was dropped" % (site_prefix + suffix)))
     return findings
 
 
@@ -932,9 +952,17 @@ def audit(tables, as_of,
           max_overhead_mb=DEFAULT_MAX_OVERHEAD_MB,
           stale_days=DEFAULT_STALE_DAYS,
           active_plugins=None,
-          site_collation=DEFAULT_SITE_COLLATION):
-    """Audit parsed tables and return findings."""
-    site_prefix = detect_site_prefix(tables)
+          site_collation=DEFAULT_SITE_COLLATION,
+          site_prefix=None,
+          prefix=None):
+    """Audit parsed tables and return findings.
+
+    When prefix/site_prefix is given (the --prefix
+    flag) it replaces auto-detection everywhere the
+    site prefix is used: the core table check, the
+    orphan check, and the duplicate prefix check.
+    """
+    site_prefix = resolve_site_prefix(tables, site_prefix, prefix)
     findings = []
     findings.extend(check_oversized(tables, max_table_mb))
     findings.extend(check_overhead(tables, max_overhead_mb))
@@ -1001,8 +1029,14 @@ def largest_table(tables, findings):
     return rows
 
 
-def summarize(tables, findings):
-    """Return the summary counts for a tables list."""
+def summarize(tables, findings, site_prefix=None, prefix=None):
+    """Return the summary counts for a tables list.
+
+    An explicitly given prefix/site_prefix (the
+    --prefix flag) is used as-is for the core
+    tables count instead of auto-detection, so the
+    summary matches the findings from audit().
+    """
     errors = sum(1 for item in findings if item.severity == "error")
     warnings = sum(1 for item in findings
                    if item.severity == "warning")
@@ -1010,7 +1044,7 @@ def summarize(tables, findings):
                       "invalid-rows", "invalid-data-size",
                       "invalid-index-size", "invalid-overhead",
                       "invalid-optimized-date")
-    site_prefix = detect_site_prefix(tables)
+    site_prefix = resolve_site_prefix(tables, site_prefix, prefix)
     core_present = sum(
         1 for canonical in CORE_TABLES
         if any(is_core_table(table["name"], site_prefix)
@@ -1186,6 +1220,12 @@ def build_parser():
                         help="file listing the active plugins, "
                         "one per line, used for the orphaned "
                         "tables check")
+    parser.add_argument("--prefix", default=None,
+                        help="site table prefix, for example "
+                        "wp_ or mysite_, used as-is including "
+                        "its trailing underscore instead of "
+                        "auto-detection from the core tables "
+                        "(default: auto-detected)")
     parser.add_argument("--site-collation",
                         default=DEFAULT_SITE_COLLATION,
                         help="site collation every table is "
@@ -1253,9 +1293,10 @@ def main(argv=None):
         max_overhead_mb=args.max_overhead_mb,
         stale_days=args.stale_days,
         active_plugins=active_plugins,
-        site_collation=args.site_collation)
+        site_collation=args.site_collation,
+        site_prefix=args.prefix)
     findings.extend(audit_findings)
-    summary = summarize(tables, findings)
+    summary = summarize(tables, findings, site_prefix=args.prefix)
     if args.json:
         report = render_json(tables, findings, summary)
     else:

@@ -1138,6 +1138,12 @@ def render_text(summary, findings, opts):
                  % (summary["errors"],
                     summary["warnings"],
                     summary["notes"]))
+    if summary["per_unit"] and \
+            summary["per_unit"][0]["score"] > 0:
+        worst = summary["per_unit"][0]
+        lines.append("Riskiest unit: %s (score %d, %s)"
+                     % (worst["unit"], worst["score"],
+                        worst["risk"]))
     lines.append("")
     lines.append("Per-jurisdiction summary "
                  "(for the quarterly return):")

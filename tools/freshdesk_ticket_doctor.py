@@ -1058,6 +1058,14 @@ def render_text(summary, findings, opts, as_of):
                  % summary["health_score"])
     lines.append("Errors: %d  Warnings: %d"
                  % (summary["errors"], summary["warnings"]))
+    busiest_group = summary["busiest_group"]
+    busiest_group_line = None
+    if busiest_group is not None and busiest_group["open"] > 0:
+        count = busiest_group["open"]
+        word = "ticket" if count == 1 else "tickets"
+        busiest_group_line = ("Busiest group: %s with %d open %s"
+                              % (busiest_group["group"], count, word))
+        lines.append(busiest_group_line)
     lines.append("")
     lines.append("Status summary:")
     for status in VALID_STATUSES + ("unknown",):
@@ -1093,12 +1101,8 @@ def render_text(summary, findings, opts, as_of):
         word = "ticket" if count == 1 else "tickets"
         lines.append("Most loaded agent: %s with %d open %s"
                      % (busiest_agent["agent"], count, word))
-    busiest_group = summary["busiest_group"]
-    if busiest_group is not None:
-        count = busiest_group["open"]
-        word = "ticket" if count == 1 else "tickets"
-        lines.append("Busiest group: %s with %d open %s"
-                     % (busiest_group["group"], count, word))
+    if busiest_group_line is not None:
+        lines.append(busiest_group_line)
     lines.append("")
     lines.append("Per-ticket health table (riskiest first):")
     lines.append("%-8s %-24s %-9s %-8s %-14s %6s %8s %5s %-6s"

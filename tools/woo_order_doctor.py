@@ -142,22 +142,23 @@ def parse_money(value, field, label):
     if isinstance(value, bool):
         raise InputError(f"{label}: {field} must be a number, got {value!r}")
     if isinstance(value, (int, float)):
-        try:
-            return Decimal(str(value)).quantize(CENT, rounding=ROUND_HALF_UP)
-        except InvalidOperation:
-            raise InputError(f"{label}: {field} is not a valid amount: {value!r}")
-    if isinstance(value, str):
+        text = str(value)
+    elif isinstance(value, str):
         text = value.strip().replace(",", "")
         for symbol in CURRENCY_CHARS:
             text = text.replace(symbol, "")
         text = text.strip()
         if not text:
             raise InputError(f"{label}: {field} must not be empty")
-        try:
-            return Decimal(text).quantize(CENT, rounding=ROUND_HALF_UP)
-        except InvalidOperation:
-            raise InputError(f"{label}: {field} is not a valid amount: {value!r}")
-    raise InputError(f"{label}: {field} must be a number, got {value!r}")
+    else:
+        raise InputError(f"{label}: {field} must be a number, got {value!r}")
+    try:
+        amount = Decimal(text)
+        if not amount.is_finite():
+            raise InvalidOperation
+        return amount.quantize(CENT, rounding=ROUND_HALF_UP)
+    except InvalidOperation:
+        raise InputError(f"{label}: {field} is not a valid amount: {value!r}")
 
 
 def parse_optional_money(value, field, label):

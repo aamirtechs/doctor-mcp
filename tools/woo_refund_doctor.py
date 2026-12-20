@@ -112,7 +112,10 @@ def parse_money(value, code, field):
     if not text:
         return None
     try:
-        return Decimal(text)
+        amount = Decimal(text)
+        if not amount.is_finite():
+            raise InvalidOperation
+        return amount
     except InvalidOperation:
         raise ValueError("refund %s: %s is not a money value: %r"
                          % (code, field, value))
