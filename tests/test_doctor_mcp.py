@@ -45,12 +45,18 @@ TOOL_SAMPLES = {
     'audit_amazon_settlement': (
         'amazon_settlement_doctor.py',
         'amazon-settlement-doctor/samples/sample.tsv'),
+    'audit_asana_task': (
+        'asana_task_doctor.py',
+        'asana-task-doctor/examples/sample.csv'),
     'audit_broker_credit': (
         'broker_credit_doctor.py',
         'broker-credit-doctor/examples/invoices.csv'),
     'audit_broker_quickpay': (
         'broker_quickpay_doctor.py',
         'broker-quickpay-doctor/examples/sample.csv'),
+    'audit_calendly_booking': (
+        'calendly_booking_doctor.py',
+        'calendly-booking-doctor/examples/sample.csv'),
     'audit_carrier_insurance': (
         'carrier_insurance_doctor.py',
         'carrier-insurance-doctor/examples/sample.csv'),
@@ -72,6 +78,9 @@ TOOL_SAMPLES = {
     'audit_etsy_listing': (
         'etsy_listing_doctor.py',
         'etsy-listing-doctor/samples/sample.csv'),
+    'audit_eventbrite_attendee': (
+        'eventbrite_attendee_doctor.py',
+        'eventbrite-attendee-doctor/examples/sample.csv'),
     'audit_freshdesk_ticket': (
         'freshdesk_ticket_doctor.py',
         'freshdesk-ticket-doctor/samples/sample.csv'),
@@ -114,6 +123,9 @@ TOOL_SAMPLES = {
     'audit_merchant_feed': (
         'merchant_feed_doctor.py',
         'merchant-feed-doctor/samples/sample.tsv'),
+    'audit_paypal_transaction': (
+        'paypal_transaction_doctor.py',
+        'paypal-transaction-doctor/examples/sample.csv'),
     'audit_pipedrive_deal': (
         'pipedrive_deal_doctor.py',
         'pipedrive-deal-doctor/samples/sample.csv'),
@@ -132,6 +144,9 @@ TOOL_SAMPLES = {
     'audit_shopify_product': (
         'shopify_product_doctor.py',
         'shopify-product-doctor/samples/sample.csv'),
+    'audit_square_payment': (
+        'square_payment_doctor.py',
+        'square-payment-doctor/examples/sample.csv'),
     'audit_stripe_payout': (
         'stripe_payout_doctor.py',
         'stripe-payout-doctor/samples/sample.csv'),
@@ -153,6 +168,9 @@ TOOL_SAMPLES = {
     'audit_ticket_tag': (
         'ticket_tag_doctor.py',
         'ticket-tag-doctor/examples/tickets.csv'),
+    'audit_toggl_timesheet': (
+        'toggl_timesheet_doctor.py',
+        'toggl-timesheet-doctor/examples/sample.csv'),
     'audit_truck_detention': (
         'truck_detention_doctor.py',
         'truck-detention-doctor/examples/detention.csv'),
@@ -367,7 +385,7 @@ class DoctorMcpTest(unittest.TestCase):
         result = self.init_response["result"]
         self.assertEqual(result["protocolVersion"], "2025-03-26")
         self.assertEqual(result["serverInfo"],
-                         {"name": "doctor-mcp", "version": "1.7.0"})
+                         {"name": "doctor-mcp", "version": "1.8.0"})
         self.assertIn("tools", result["capabilities"])
 
     def test_initialize_echoes_older_supported_version(self):
@@ -411,7 +429,7 @@ class DoctorMcpTest(unittest.TestCase):
         tools = response["result"]["tools"]
         self.assertEqual([t["name"] for t in tools],
                          list(TOOL_SAMPLES.keys()))
-        self.assertEqual(len(tools), 87)
+        self.assertEqual(len(tools), 93)
         for tool in tools:
             schema = tool["inputSchema"]
             self.assertEqual(schema["type"], "object")
@@ -463,7 +481,13 @@ class DoctorMcpTest(unittest.TestCase):
                                      "audit_pipedrive_deal",
                                      "audit_quickbooks_invoice",
                                      "audit_salesforce_lead",
-                                     "audit_xero_invoice") else ())
+                                     "audit_xero_invoice",
+                                     "audit_asana_task",
+                                     "audit_calendly_booking",
+                                     "audit_eventbrite_attendee",
+                                     "audit_paypal_transaction",
+                                     "audit_square_payment",
+                                     "audit_toggl_timesheet") else ())
                 if name == "audit_ifta_fuel":
                     extra = extra + (os.path.join(
                         REPOS, "ifta-fuel-doctor/samples/fuel.csv"),)

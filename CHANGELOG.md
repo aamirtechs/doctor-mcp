@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.8.0 - 2026-12-23
+
+- Six new audit tools, for ninety-three in total, each wrapping a
+  vendored doctor CLI published on GitHub on 2026-12-22 and
+  2026-12-23 and vendored byte-identical from its live repo head
+  (see VENDORED.md): `audit_asana_task`,
+  `audit_calendly_booking`, `audit_eventbrite_attendee`,
+  `audit_paypal_transaction`, `audit_square_payment`, and
+  `audit_toggl_timesheet`.
+- Tool options mirror each CLI's flags. File-output, output-format,
+  and exit-code flags (`--out`, `--format`, `--json`, `--check`,
+  `--strict`, `--version`) remain unexposed, as does the `--fail-on`
+  exit-code gate; the server always passes `--fail-on never` to all
+  six CLIs, which exit 1 on errors by default, so a completed audit
+  returns its report. The repeatable Eventbrite `--ticket-price`
+  flag is exposed as the `ticket_prices` array of NAME=PRICE
+  strings.
+- The carrier-safety engine was refreshed byte-identical from its
+  live head, picking up the merged contributor `--crashes-limit`
+  option, now exposed as `crashes_limit`. The livechat-rating head
+  was refreshed with its engine unchanged. Every other vendored
+  engine was checked against its live repo head on 2026-12-23 and
+  matched.
+- Test suite extended: every new tool is compared against its
+  vendored CLI on its sample file, so all ninety-three tools are
+  covered.
+
 ## 1.7.0 - 2026-12-20
 
 - Ten new audit tools, for eighty-seven in total, each wrapping a

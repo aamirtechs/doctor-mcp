@@ -17,7 +17,7 @@ import sys
 import tempfile
 
 SERVER_NAME = "doctor-mcp"
-SERVER_VERSION = "1.7.0"
+SERVER_VERSION = "1.8.0"
 SUPPORTED_PROTOCOL_VERSIONS = ("2024-11-05", "2025-03-26")
 DEFAULT_PROTOCOL_VERSION = "2025-03-26"
 
@@ -86,6 +86,11 @@ TOOLS = [
             ("min_inspections", "--min-inspections", "value",
              _int_prop("A carrier with fewer inspections than this is "
                        "flagged as too thin to score.", 5)),
+            ("crashes_limit", "--crashes-limit", "value",
+             {"type": "integer",
+              "description": "Flag more than this many reportable "
+                             "crashes in 24 months. Disabled when "
+                             "not set."}),
             ("stale_days", "--stale-days", "value",
              _int_prop("A snapshot older than this many days is flagged "
                        "as stale.", 90)),
@@ -309,6 +314,27 @@ TOOLS = [
         ],
     },
     {
+        "name": 'audit_asana_task',
+        "module": 'asana_task_doctor.py',
+        "description": (
+            'Audit an Asana project CSV export offline for overdue, '
+            'unassigned, stale and very old open tasks, duplicate task '
+            'ids and names, orphaned subtasks, blocked-by errors, and '
+            'date and section contradictions. Pass the CSV export '
+            'contents as csv. Returns the full audit report as JSON.'
+        ),
+        "fixed_args": ["--fail-on", "never"],
+        "options": [
+            ('stale_days', '--stale-days', "value",
+             _int_prop('An open task not modified for at least this many days is stale.', 30)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+            ('verbose', '--verbose', "flag",
+             {"type": "boolean", "description": 'Show every finding, not just examples.', "default": False}),
+            ('max_examples', '--max-examples', "value",
+             _int_prop('Example findings per check code in text mode.', 5)),
+        ],
+    },
+    {
         "name": 'audit_broker_credit',
         "module": 'broker_credit_doctor.py',
         "description": (
@@ -343,6 +369,38 @@ TOOLS = [
              _num_prop('Quick-pay fee percent above which a load is flagged.', 3)),
             ('factor_rate', '--factor-rate', "value",
              _num_prop('Factoring rate percent used for the quick-pay versus factoring comparison.', 3)),
+        ],
+    },
+    {
+        "name": 'audit_calendly_booking',
+        "module": 'calendly_booking_doctor.py',
+        "description": (
+            'Audit a Calendly invitee CSV export offline for double '
+            'bookings, missing buffers, cancellations that never '
+            'rebooked, reschedule loops, invitee timezone no-show '
+            'risk, blank intake answers, and bookings outside working '
+            'hours. Pass the CSV export contents as csv. Returns the '
+            'full audit report as JSON.'
+        ),
+        "fixed_args": ["--fail-on", "never"],
+        "options": [
+            ('buffer_minutes', '--buffer-minutes', "value",
+             _int_prop('Minimum gap between meetings on one host calendar; 0 switches the check off.', 10)),
+            ('work_start', '--work-start', "value",
+             {"type": "string", "description": 'Working day start HH:MM.', "default": '09:00'}),
+            ('work_end', '--work-end', "value",
+             {"type": "string", "description": 'Working day end HH:MM.', "default": '17:00'}),
+            ('host_utc_offset', '--host-utc-offset', "value",
+             _num_prop('Host clock UTC offset in hours, for invitee local time; 0 reads start times as UTC.', 0)),
+            ('min_lead_hours', '--min-lead-hours', "value",
+             _num_prop('Bookings made closer than this many hours to the start are flagged.', 1)),
+            ('max_lead_days', '--max-lead-days', "value",
+             _int_prop('Bookings made further out than this many days are flagged.', 90)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+            ('verbose', '--verbose', "flag",
+             {"type": "boolean", "description": 'Show every finding, not just examples.', "default": False}),
+            ('max_examples', '--max-examples', "value",
+             _int_prop('Example findings per check code in text mode.', 5)),
         ],
     },
     {
@@ -482,6 +540,44 @@ TOOLS = [
              {"type": "boolean", "description": 'Show every finding, not just examples.', "default": False}),
             ('max_examples', '--max-examples', "value",
              _int_prop('Example findings per check code in text mode.', 3)),
+        ],
+    },
+    {
+        "name": 'audit_eventbrite_attendee',
+        "module": 'eventbrite_attendee_doctor.py',
+        "description": (
+            'Audit an Eventbrite attendee CSV export offline for '
+            'duplicate attendees, refunded or canceled tickets still '
+            'on the door list, checked-in dead tickets, quantity and '
+            'price mismatches, typo and disposable emails, capacity '
+            'overruns, and no-show rate by ticket type. Pass the CSV '
+            'export contents as csv. Returns the full audit report '
+            'as JSON.'
+        ),
+        "fixed_args": ["--fail-on", "never"],
+        "options": [
+            ('capacity', '--capacity', "value",
+             {"type": "integer", "description": 'Venue capacity; live registrations above it are an error.'}),
+            ('ticket_prices', '--ticket-price', "repeat_value",
+             {"type": "array", "items": {"type": "string"},
+              "description": 'Expected price per ticket type as NAME=PRICE entries, for example ["General Admission=25"].'}),
+            ('max_tickets_per_email', '--max-tickets-per-email', "value",
+             _int_prop('Warn when one email holds more live tickets than this; 0 switches it off.', 4)),
+            ('no_show_threshold', '--no-show-threshold', "value",
+             _num_prop('No-show rate at or above which a ticket type is flagged after the event, as a fraction.', 0.5)),
+            ('min_group', '--min-group', "value",
+             _int_prop('Smallest ticket-type group the rate checks judge.', 5)),
+            ('late_registration_hours', '--late-registration-hours', "value",
+             _num_prop('Grace hours after event start before a registration counts as late.', 0)),
+            ('price_tolerance', '--price-tolerance', "value",
+             _num_prop('Money difference ignored by the price checks.', 0.01)),
+            ('question_columns', '--question-columns', "value",
+             _str_prop('Comma-separated header names to treat as custom question answers even without a question mark.')),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+            ('verbose', '--verbose', "flag",
+             {"type": "boolean", "description": 'Show every finding, not just examples.', "default": False}),
+            ('max_examples', '--max-examples', "value",
+             _int_prop('Example findings per check code in text mode.', 5)),
         ],
     },
     {
@@ -849,6 +945,38 @@ TOOLS = [
         ],
     },
     {
+        "name": 'audit_paypal_transaction',
+        "module": 'paypal_transaction_doctor.py',
+        "description": (
+            'Audit a PayPal activity download CSV offline for gross '
+            'and fee not adding up to net, duplicate transaction ids, '
+            'refunds over or matching no original, fee rate outliers, '
+            'unresolved holds, conversion rate jumps, and repeat '
+            'chargebacks. Pass the CSV export contents as csv. '
+            'Returns the full audit report as JSON.'
+        ),
+        "fixed_args": ["--fail-on", "never"],
+        "options": [
+            ('tolerance', '--tolerance', "value",
+             _num_prop('Money difference allowed before a net or refund mismatch is flagged.', 0.01)),
+            ('fee_rate', '--fee-rate', "value",
+             _num_prop('Expected fee percentage as a fraction, for the fee outlier check.', 0.0349)),
+            ('fee_fixed', '--fee-fixed', "value",
+             _num_prop('Expected fixed fee per sale, for the fee outlier check.', 0.49)),
+            ('fx_tolerance', '--fx-tolerance', "value",
+             _num_prop('Relative deviation from the day median conversion rate before a conversion is flagged, as a fraction.', 0.05)),
+            ('large_transfer', '--large-transfer', "value",
+             _num_prop('Withdrawal size at or above which an exactly round amount is flagged as an owner draw smell.', 1000)),
+            ('stale_days', '--stale-days', "value",
+             _int_prop('Age in days after which a pending or held row is called stale in its finding.', 21)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+            ('verbose', '--verbose', "flag",
+             {"type": "boolean", "description": 'Show every finding, not just examples.', "default": False}),
+            ('max_examples', '--max-examples', "value",
+             _int_prop('Example findings per check code in text mode.', 5)),
+        ],
+    },
+    {
         "name": 'audit_pipedrive_deal',
         "module": 'pipedrive_deal_doctor.py',
         "description": (
@@ -1000,6 +1128,35 @@ TOOLS = [
         ],
     },
     {
+        "name": 'audit_square_payment',
+        "module": 'square_payment_doctor.py',
+        "description": (
+            'Audit a Square transactions CSV offline for net sales, '
+            'total collected and net total that do not follow from '
+            'gross, discounts, tax, tip and fees, duplicate payment '
+            'ids, refunds matching no sale, fee rate outliers, cash '
+            'rows carrying fees, and deposit batches that will not '
+            'match the bank line. Pass the CSV export contents as '
+            'csv. Returns the full audit report as JSON.'
+        ),
+        "fixed_args": ["--fail-on", "never"],
+        "options": [
+            ('tolerance', '--tolerance', "value",
+             _num_prop('Money difference allowed before a money equation mismatch is flagged.', 0.01)),
+            ('fee_rate_tolerance', '--fee-rate-tolerance', "value",
+             _num_prop('Effective fee rate distance from the file median, as a fraction, before a card sale is flagged.', 0.02)),
+            ('tip_rate_max', '--tip-rate-max', "value",
+             _num_prop('Tip as a share of net sales, as a fraction, above which a sale is flagged.', 0.5)),
+            ('outlier_days', '--outlier-days', "value",
+             _int_prop('Days from the file median date after which a row date is flagged as outside the export range.', 92)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+            ('verbose', '--verbose', "flag",
+             {"type": "boolean", "description": 'Show every finding, not just examples.', "default": False}),
+            ('max_examples', '--max-examples', "value",
+             _int_prop('Example findings per check code in text mode.', 5)),
+        ],
+    },
+    {
         "name": 'audit_stripe_payout',
         "module": 'stripe_payout_doctor.py',
         "description": (
@@ -1148,6 +1305,51 @@ TOOLS = [
              _int_prop('Most tags allowed per ticket.', 10)),
             ('min_uses', '--min-uses', "value",
              _int_prop('A tag used fewer times than this is flagged single-use.', 2)),
+        ],
+    },
+    {
+        "name": 'audit_toggl_timesheet',
+        "module": 'toggl_timesheet_doctor.py',
+        "description": (
+            'Audit a Toggl Track detailed report CSV offline for '
+            'overlapping and duplicate entries, forgotten timers, '
+            'missing project, client, description and tags, weekend '
+            'and outside-hours work, billable entries with no rate or '
+            'a wrong amount, and weekly totals over capacity. Pass '
+            'the CSV export contents as csv. Returns the full audit '
+            'report as JSON.'
+        ),
+        "fixed_args": ["--fail-on", "never"],
+        "options": [
+            ('max_entry_hours', '--max-entry-hours', "value",
+             _num_prop('Single entry length in hours over which a long-entry warning fires.', 12)),
+            ('forgotten_hours', '--forgotten-hours', "value",
+             _num_prop('Single entry length in hours over which a forgotten-timer error fires.', 24)),
+            ('min_entry_minutes', '--min-entry-minutes', "value",
+             _num_prop('Entry length in minutes under which a short-entry warning fires.', 2)),
+            ('work_start', '--work-start', "value",
+             _int_prop('Work day start hour, 0 to 23.', 7)),
+            ('work_end', '--work-end', "value",
+             _int_prop('Work day end hour, 1 to 24.', 20)),
+            ('allow_weekends', '--allow-weekends', "flag",
+             {"type": "boolean", "description": 'Do not warn about Saturday and Sunday work.', "default": False}),
+            ('daily_capacity', '--daily-capacity', "value",
+             _num_prop('Hours per user per day over which a warning fires.', 12)),
+            ('weekly_capacity', '--weekly-capacity', "value",
+             _num_prop('Hours per user per ISO week over which a warning fires.', 45)),
+            ('min_billable_share', '--min-billable-share', "value",
+             _num_prop('Billable share floor as a fraction, judged once a user passes 20 hours.', 0.5)),
+            ('amount_tolerance', '--amount-tolerance', "value",
+             _num_prop('Money difference allowed before an amount that does not follow from rate and duration is flagged.', 0.05)),
+            ('duration_tolerance_minutes', '--duration-tolerance-minutes', "value",
+             _num_prop('Minutes of drift allowed between the stated duration and start to end.', 2)),
+            ('break_minutes', '--break-minutes', "value",
+             _num_prop('Gap in minutes that counts as a break on a day of 6 hours or more.', 30)),
+            ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+            ('verbose', '--verbose', "flag",
+             {"type": "boolean", "description": 'Show every finding, not just examples.', "default": False}),
+            ('max_examples', '--max-examples', "value",
+             _int_prop('Example findings per check code in text mode.', 5)),
         ],
     },
     {
@@ -2052,6 +2254,12 @@ def _validate_value(tool_name, prop_name, schema, value):
         if not isinstance(value, str):
             raise InvalidParams(
                 "%s: property %r must be a string" % (tool_name, prop_name))
+    elif kind == "array":
+        if not isinstance(value, list) or not all(
+                isinstance(item, str) for item in value):
+            raise InvalidParams(
+                "%s: property %r must be an array of strings"
+                % (tool_name, prop_name))
     if "enum" in schema and value not in schema["enum"]:
         raise InvalidParams(
             "%s: property %r must be one of %r"
@@ -2115,7 +2323,10 @@ def run_audit(tool, arguments):
             if prop_name not in arguments:
                 continue
             value = arguments[prop_name]
-            if kind == "flag":
+            if kind == "repeat_value":
+                for item in value:
+                    command += [flag, str(item)]
+            elif kind == "flag":
                 if value:
                     command += [flag]
             elif kind == "no_flag":

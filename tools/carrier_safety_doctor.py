@@ -477,7 +477,7 @@ def threshold_for(operation, basic):
 
 def audit(rows, as_of, oos_limit=DEFAULT_OOS_LIMIT,
           min_inspections=DEFAULT_MIN_INSPECTIONS,
-          stale_days=DEFAULT_STALE_DAYS):
+          stale_days=DEFAULT_STALE_DAYS, crashes_limit=None):
     """Audit parsed rows and return a list of findings.
 
     Each BASIC percentile at or above its intervention
@@ -485,7 +485,8 @@ def audit(rows, as_of, oos_limit=DEFAULT_OOS_LIMIT,
     Conditional or Unsatisfactory safety rating is an
     error. An out-of-service rate above the limit is a
     warning. Fewer inspections than the minimum is a
-    warning. A snapshot date in the future, or older
+    warning. Reportable crashes above an explicit crashes_limit
+    are an error. A snapshot date in the future, or older
     than the stale window, is a warning.
     """
     findings = []
@@ -532,6 +533,14 @@ def audit(rows, as_of, oos_limit=DEFAULT_OOS_LIMIT,
                 "needed to score the carrier reliably (%s)"
                 % (fmt_int(row["inspections"]), min_inspections,
                    name),
+                row_index=row_index))
+        if crashes_limit is not None and row["crashes"] is not None \
+                and row["crashes"] > crashes_limit:
+            findings.append(Finding(
+                mc, "high-crashes", "error",
+                "%s reportable crashes in 24 months is above "
+                "the %s limit (%s)"
+                % (fmt_int(row["crashes"]), crashes_limit, name),
                 row_index=row_index))
         snapshot = row["snapshot_date"]
         if snapshot is not None:
@@ -720,6 +729,10 @@ def build_parser():
                         help="a carrier with fewer inspections "
                         "than this is flagged as too thin to "
                         "score (default: 5)")
+    parser.add_argument("--crashes-limit", type=parse_int_arg,
+                        default=None,
+                        help="flag more than this many reportable "
+                        "crashes in 24 months (disabled by default)")
     parser.add_argument("--stale-days", type=parse_int_arg,
                         default=DEFAULT_STALE_DAYS,
                         help="a snapshot older than this many days "
@@ -785,7 +798,8 @@ def main(argv=None):
     findings.extend(audit(rows, as_of,
                           oos_limit=args.oos_limit,
                           min_inspections=args.min_inspections,
-                          stale_days=args.stale_days))
+                          stale_days=args.stale_days,
+                          crashes_limit=args.crashes_limit))
     entries = verdicts(rows, findings)
     summary = summarize(rows, findings, entries)
     if args.verdicts_out is not None:

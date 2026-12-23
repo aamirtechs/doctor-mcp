@@ -7,7 +7,7 @@ copy the new version of the module from its home repo over the file in
 
 | Vendored file | Source repo | Repo head when vendored |
 | --- | --- | --- |
-| `tools/carrier_safety_doctor.py` | https://github.com/aamirtechs/carrier-safety-doctor | `1dab394e070b496804404575cc8a0a950146dd42` |
+| `tools/carrier_safety_doctor.py` | https://github.com/aamirtechs/carrier-safety-doctor | `29f8cdef12886ee8113abdf4796405d2b180d705` |
 | `tools/support_queue_doctor.py` | https://github.com/aamirtechs/support-queue-doctor | `a6cdc76523e2ac8d26a56f7dbd03bfa629e5893b` |
 | `tools/zendesk_sla_doctor.py` | https://github.com/aamirtechs/zendesk-sla-doctor | `d514e8da218134d98be08e6d01897a604c8d395f` |
 | `tools/zendesk_organization_doctor.py` | https://github.com/aamirtechs/zendesk-organization-doctor | `60ee7ec14bbb8ac12282d4d047bad7acce0f0cc1` |
@@ -16,8 +16,10 @@ copy the new version of the module from its home repo over the file in
 | `tools/woo_review_doctor.py` | https://github.com/aamirtechs/woo-review-doctor | `a1951213db2bca35a66d55c543de4f4f141b4064` |
 | `tools/wp_role_doctor.py` | https://github.com/aamirtechs/wp-role-doctor | `80a0a34061d4f0ecf90f791fa95f94c2066289e3` |
 | `tools/amazon_settlement_doctor.py` | https://github.com/aamirtechs/amazon-settlement-doctor | `97cd5fa3bb07ba4392becb3fe66f8e9021acb163` |
+| `tools/asana_task_doctor.py` | https://github.com/aamirtechs/asana-task-doctor | `8d3a4021c7cb30ef0a7f148c8795718bc89cf112` |
 | `tools/broker_credit_doctor.py` | https://github.com/aamirtechs/broker-credit-doctor | `d71fe4bbb257b3cc1b78edc87a14767cbea0ff85` |
 | `tools/broker_quickpay_doctor.py` | https://github.com/aamirtechs/broker-quickpay-doctor | `e684747741947f57c5a1399c58b8641a9ac9198f` |
+| `tools/calendly_booking_doctor.py` | https://github.com/aamirtechs/calendly-booking-doctor | `4782c4d628c1af08fce503bfdd99b8b1840a12e3` |
 | `tools/carrier_insurance_doctor.py` | https://github.com/aamirtechs/carrier-insurance-doctor | `51d495a1070c7fac6decb0a4c0953f5f5e3cc822` |
 | `tools/carrier_onboarding_doctor.py` | https://github.com/aamirtechs/carrier-onboarding-doctor | `7b765503283f3ae7e2c140bb2fe8aa7aacec913e` |
 | `tools/chat_transcript_doctor.py` | https://github.com/aamirtechs/chat-transcript-doctor | `962c7c11e1cbea9b9a5f658917f3a7a3bfe9a71d` |
@@ -25,6 +27,7 @@ copy the new version of the module from its home repo over the file in
 | `tools/dispatch_schedule_doctor.py` | https://github.com/aamirtechs/dispatch-schedule-doctor | `a7e4d5d9dd9b036782a1bf714a5ce3b23141c18d` |
 | `tools/driver_qualification_doctor.py` | https://github.com/aamirtechs/driver-qualification-doctor | `cc901afa56199b07c4f4fdf62f23886de753103e` |
 | `tools/etsy_listing_doctor.py` | https://github.com/aamirtechs/etsy-listing-doctor | `22b542340f57155bd5b43c0da4294bf4e6afb0ee` |
+| `tools/eventbrite_attendee_doctor.py` | https://github.com/aamirtechs/eventbrite-attendee-doctor | `773e6d7cab2afbad2f14335c3738c6e894f2a3d5` |
 | `tools/freshdesk_ticket_doctor.py` | https://github.com/aamirtechs/freshdesk-ticket-doctor | `c35ae02eeb61e2437295b80cf6fa2f30be923fff` |
 | `tools/gorgias_ticket_doctor.py` | https://github.com/aamirtechs/gorgias-ticket-doctor | `074d61bd4470332546fc39a533d2dd987a682770` |
 | `tools/google_ads_spend_doctor.py` | https://github.com/aamirtechs/google-ads-spend-doctor | `d033511e51e1a3fb31a61b6d235f828580dd9b08` |
@@ -35,16 +38,18 @@ copy the new version of the module from its home repo over the file in
 | `tools/fuel_tax_doctor.py` | https://github.com/aamirtechs/fuel-tax-doctor | `1af26165195d1991a2e76e7e0f3235a9bd0c1e6d` |
 | `tools/jira_issue_doctor.py` | https://github.com/aamirtechs/jira-issue-doctor | `8e3ad3e4c0db60a9a05d83fdc6df78123f34cda1` |
 | `tools/klaviyo_list_doctor.py` | https://github.com/aamirtechs/klaviyo-list-doctor | `88626e68a77c0d07e4186838df4b533a25811e51` |
-| `tools/livechat_rating_doctor.py` | https://github.com/aamirtechs/livechat-rating-doctor | `ce7d89e3b4e1ef771e50e2fc547cef1fc780f2b7` |
+| `tools/livechat_rating_doctor.py` | https://github.com/aamirtechs/livechat-rating-doctor | `e82c3443c68a050355adc1b6027ca2f490d162cd` |
 | `tools/load_board_doctor.py` | https://github.com/aamirtechs/load-board-doctor | `9007a14f1d9c7d1d6f7b1c78ad8bb228af845bd7` |
 | `tools/mailchimp_audience_doctor.py` | https://github.com/aamirtechs/mailchimp-audience-doctor | `fb63a15ad24b1676d127e1508e818f1670a547d8` |
 | `tools/merchant_feed_doctor.py` | https://github.com/aamirtechs/merchant-feed-doctor | `85d7b5aa27b700144e1f39a46884ecbb7eb1f469` |
+| `tools/paypal_transaction_doctor.py` | https://github.com/aamirtechs/paypal-transaction-doctor | `dc979e62c407b7c75151d7089ff9f3221949679c` |
 | `tools/pipedrive_deal_doctor.py` | https://github.com/aamirtechs/pipedrive-deal-doctor | `959c15d69689b0a415d0b3482e3288ba2abcd832` |
 | `tools/quickbooks_invoice_doctor.py` | https://github.com/aamirtechs/quickbooks-invoice-doctor | `a1c44a6b2ce2cf04be5215671bf1be14f2d128a6` |
 | `tools/salesforce_lead_doctor.py` | https://github.com/aamirtechs/salesforce-lead-doctor | `fa399aa98fbb8f2822ab7a3cabb2764d578d8289` |
 | `tools/shopify_customer_doctor.py` | https://github.com/aamirtechs/shopify-customer-doctor | `381ec622dcf4eea79d68d128ebf19a7fed068649` |
 | `tools/shopify_order_doctor.py` | https://github.com/aamirtechs/shopify-order-doctor | `68ec624444889b9ccf250242db8c5e5e8c7a1c4e` |
 | `tools/shopify_product_doctor.py` | https://github.com/aamirtechs/shopify-product-doctor | `847943dae6ac4f60f58a14232229b39cee1a283b` |
+| `tools/square_payment_doctor.py` | https://github.com/aamirtechs/square-payment-doctor | `943dd39d4421548565f5033d0f68e651e82fd57c` |
 | `tools/stripe_payout_doctor.py` | https://github.com/aamirtechs/stripe-payout-doctor | `42db546b6131c88e6b116bec186e091d7731e332` |
 | `tools/support_agent_doctor.py` | https://github.com/aamirtechs/support-agent-doctor | `05ed12c773b356edb1d12e78ed269856830d8540` |
 | `tools/support_csat_doctor.py` | https://github.com/aamirtechs/support-csat-doctor | `752d7e5771d1e6fa135a6e5b28868a273ccbd416` |
@@ -52,6 +57,7 @@ copy the new version of the module from its home repo over the file in
 | `tools/support_handoff_doctor.py` | https://github.com/aamirtechs/support-handoff-doctor | `384d389065dc2c20280bf92b17dcf71e0964b19e` |
 | `tools/support_knowledge_doctor.py` | https://github.com/aamirtechs/support-knowledge-doctor | `7baa068db550823f1afaa0d3619ce181ae3ee30e` |
 | `tools/ticket_tag_doctor.py` | https://github.com/aamirtechs/ticket-tag-doctor | `19bcf8e9292bdbd7aab3b540236901efdd6f0672` |
+| `tools/toggl_timesheet_doctor.py` | https://github.com/aamirtechs/toggl-timesheet-doctor | `1656cd08ab9b3a557880340791c8a0610ffe62cd` |
 | `tools/truck_detention_doctor.py` | https://github.com/aamirtechs/truck-detention-doctor | `1bd85ad1b3a0e08ead4340c2c0b711e687a5a934` |
 | `tools/truck_inspection_doctor.py` | https://github.com/aamirtechs/truck-inspection-doctor | `3b40d7ceef889c1fe511556c9ad93c5520c96aad` |
 | `tools/truck_maintenance_doctor.py` | https://github.com/aamirtechs/truck-maintenance-doctor | `f95a63be9107cb550de34f481f892a78ea0cce46` |
@@ -95,7 +101,7 @@ copy the new version of the module from its home repo over the file in
 | `tools/zendesk_user_doctor.py` | https://github.com/aamirtechs/zendesk-user-doctor | `2810a2cc5be24185f0fa06b57377ff0b6a9c36c4` |
 | `tools/zendesk_view_doctor.py` | https://github.com/aamirtechs/zendesk-view-doctor | `e6326a8ff62a79c8adda4fc33b8971a03199e2eb` |
 
-The first fifty-one engines were vendored on 2026-12-08. The ten engines added in 1.2.0 (broker-quickpay, livechat-rating, support-handoff, woo-webhook, wp-autoload, wp-revision, wp-theme, zendesk-field, zendesk-trigger, and zendesk-view) were vendored on 2026-12-11 from fresh clones of the live repos. The eight engines added in 1.3.0 (merchant-feed, shopify-product, wp-database, wp-login, wp-taxonomy, zendesk-csat, zendesk-group, and zendesk-ticket) were vendored on 2026-12-11 from fresh clones of the live repos. The four engines added in 1.4.0 (etsy-listing, freshdesk-ticket, shopify-customer, and shopify-order) were vendored on 2026-12-13 from fresh clones of the live repos. The two engines added in 1.5.0 (ifta-fuel and stripe-payout) were vendored on 2026-12-14, verified byte-identical to fresh clones of the live repos at the heads above. The two engines added in 1.6.0 (google-ads-spend and klaviyo-list) were vendored on 2026-12-15, verified byte-identical to fresh clones of the live repos at the heads above. The ten engines added in 1.7.0 (amazon-settlement, gorgias-ticket, hubspot-contact, intercom-fin, jira-issue, mailchimp-audience, pipedrive-deal, quickbooks-invoice, salesforce-lead, and xero-invoice) were vendored on 2026-12-20 from the local source copies in ~/workspace/daily-repos, byte-identical to those copies, with the head commits above taken from each repo's local snapshot-sync record. The head commits above are the source repos'
+The first fifty-one engines were vendored on 2026-12-08. The ten engines added in 1.2.0 (broker-quickpay, livechat-rating, support-handoff, woo-webhook, wp-autoload, wp-revision, wp-theme, zendesk-field, zendesk-trigger, and zendesk-view) were vendored on 2026-12-11 from fresh clones of the live repos. The eight engines added in 1.3.0 (merchant-feed, shopify-product, wp-database, wp-login, wp-taxonomy, zendesk-csat, zendesk-group, and zendesk-ticket) were vendored on 2026-12-11 from fresh clones of the live repos. The four engines added in 1.4.0 (etsy-listing, freshdesk-ticket, shopify-customer, and shopify-order) were vendored on 2026-12-13 from fresh clones of the live repos. The two engines added in 1.5.0 (ifta-fuel and stripe-payout) were vendored on 2026-12-14, verified byte-identical to fresh clones of the live repos at the heads above. The two engines added in 1.6.0 (google-ads-spend and klaviyo-list) were vendored on 2026-12-15, verified byte-identical to fresh clones of the live repos at the heads above. The ten engines added in 1.7.0 (amazon-settlement, gorgias-ticket, hubspot-contact, intercom-fin, jira-issue, mailchimp-audience, pipedrive-deal, quickbooks-invoice, salesforce-lead, and xero-invoice) were vendored on 2026-12-20 from the local source copies in ~/workspace/daily-repos, byte-identical to those copies, with the head commits above taken from each repo's local snapshot-sync record. The six engines added in 1.8.0 (asana-task, calendly-booking, eventbrite-attendee, paypal-transaction, square-payment, and toggl-timesheet) were vendored on 2026-12-23, verified byte-identical to fresh clones of the live repos at the heads above. The carrier-safety engine was refreshed byte-identical from its live head the same day, picking up the merged --crashes-limit contributor option, and the livechat-rating head was refreshed with its engine unchanged. The head commits above are the source repos'
 `main` heads at vendoring time, recorded with `git ls-remote`. A source
 repo may have moved since; the copy in `tools/` is the version this
 server runs until it is refreshed.

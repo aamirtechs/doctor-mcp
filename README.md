@@ -2,7 +2,7 @@
 
 mcp-name: io.github.aamirtechs/doctor-mcp
 
-An MCP (Model Context Protocol) server that exposes eighty-seven data
+An MCP (Model Context Protocol) server that exposes ninety-three data
 audit tools to AI agents: carrier safety, insurance, and onboarding,
 broker credit and quick pay, support queues, agents, CSAT, escalations,
 handoffs, and knowledge bases, Zendesk SLAs, organizations, macros,
@@ -14,7 +14,7 @@ ratings, generic CSV profiling, WooCommerce attributes, reviews,
 carts, coupons, customers, inventory, orders, payments, products,
 refunds, shipping, subscriptions, tax, variations, and webhooks,
 Shopify products, orders, and customers, Etsy listings,
-Freshdesk tickets, Gorgias tickets, Intercom Fin conversations, Stripe payouts, IFTA mileage and fuel, Google Ads spend, Klaviyo lists, Mailchimp audiences, HubSpot contacts, Salesforce leads, Pipedrive deals, Jira issues, QuickBooks and Xero invoices, Amazon settlements, Google Merchant Center feeds, and WordPress roles,
+Freshdesk tickets, Gorgias tickets, Intercom Fin conversations, Stripe payouts, IFTA mileage and fuel, Google Ads spend, Klaviyo lists, Mailchimp audiences, HubSpot contacts, Salesforce leads, Pipedrive deals, Jira issues, QuickBooks and Xero invoices, Amazon settlements, PayPal transactions, Square payments, Calendly bookings, Eventbrite attendees, Toggl timesheets, Asana tasks, Google Merchant Center feeds, and WordPress roles,
 plugins, posts, post schedules, comments, forms, media, multisite
 users, redirects, SEO, users, autoloaded options, revisions, themes,
 database tables, login activity, and taxonomies. Each tool takes the
@@ -38,8 +38,10 @@ no data leaves the process except the report your agent asked for.
 | `audit_woo_reviews` | A WooCommerce product reviews CSV export for unanswered negative reviews and fake-review patterns. |
 | `audit_wp_roles` | A WordPress roles CSV export for dangerous capabilities, drift from core defaults, and stale roles. |
 | `audit_amazon_settlement` | Audit an Amazon Seller Central settlement report (flat file V2, TSV or CSV) offline for totals that do not add up, duplicate lines, over refunds, fee rate outliers, reserve holds, and repeated small adjustment leaks. |
+| `audit_asana_task` | Audit an Asana project CSV export offline for overdue, unassigned, stale and very old open tasks, duplicate task ids and names, orphaned subtasks, blocked-by errors, and date and section contradictions. |
 | `audit_broker_credit` | Audit a broker payment history CSV export for slow pay, overdue invoices, and concentration risk. |
 | `audit_broker_quickpay` | Audit a broker payment and quick-pay CSV export for quick-pay fees above a cap, loads where quick pay cost more than factoring, invoices paid after standard terms with no quick pay, duplicate payments, quick-pay fees on factored invoices, and bad data. |
+| `audit_calendly_booking` | Audit a Calendly invitee CSV export offline for double bookings, missing buffers, cancellations that never rebooked, reschedule loops, invitee timezone no-show risk, blank intake answers, and bookings outside working hours. |
 | `audit_carrier_insurance` | Audit a carrier insurance certificates CSV export against the FMCSA minimums and broker vetting standards: liability below the floor for the operation type, cargo below the broker standard, expired and soon-expiring policies, missing cargo cover, duplicate certificates, and bad data. |
 | `audit_carrier_onboarding` | Audit a carrier onboarding packet CSV export for missing documents, expired or low-limit insurance, inactive FMCSA authority, and duplicate MC numbers. |
 | `audit_chat_transcript` | Audit a LiveChat or support chat transcript CSV export. |
@@ -47,6 +49,7 @@ no data leaves the process except the report your agent asked for.
 | `audit_dispatch_schedule` | Audit a dispatch schedule CSV export for double-booked drivers and trucks, missed pickup windows, and missing travel gaps. |
 | `audit_driver_qualification` | Audit a driver qualification file CSV export for missing DQ file items, expired CDL or medical certificates, a stale MVR, an overdue annual review, a missing road test, and a late previous-employer inquiry. |
 | `audit_etsy_listing` | Audit an Etsy listings CSV download offline for unused tag slots, tags over 20 characters, duplicate tags, titles and SKUs, thin titles and descriptions, missing photos, materials and SKUs, copy-pasted tag sets, and sold-out active listings. |
+| `audit_eventbrite_attendee` | Audit an Eventbrite attendee CSV export offline for duplicate attendees, refunded or canceled tickets still on the door list, checked-in dead tickets, quantity and price mismatches, typo and disposable emails, capacity overruns, and no-show rate by ticket type. |
 | `audit_freshdesk_ticket` | Audit a Freshdesk tickets CSV export for unassigned, unreplied, overdue, reopened, and stuck tickets. |
 | `audit_gorgias_ticket` | Audit a Gorgias tickets CSV export for unassigned, unreplied, stale, snoozed-forever, duplicated, and unhappy-but-closed tickets. |
 | `audit_google_ads_spend` | Audit a Google Ads search terms, keyword or campaign CSV export offline: zero-conversion spend ranked by waste, high cost per conversion, duplicate keywords, broad match waste, low quality scores, paused rows still spending, segment waste and tracking errors, plus a suggested negative keyword list. |
@@ -61,12 +64,14 @@ no data leaves the process except the report your agent asked for.
 | `audit_load_board` | Audit a load board CSV export for loads priced below cost per mile, deadhead that pushes the all-in rate below cost, duplicate postings, and stale pickups. |
 | `audit_mailchimp_audience` | Audit a Mailchimp audience CSV export offline for status contradictions, consent proof, engagement rot, tag hygiene, duplicates, and cleanup candidates. |
 | `audit_merchant_feed` | Audit a Google Merchant Center product feed file (TSV or CSV) for the problems that cause disapprovals or limited eligibility: missing required attributes, duplicate ids, bad GTINs, malformed prices, missing brand or identifiers, invalid availability and condition values, broken links, orphan variant groups, expired offers and sale windows, and apparel rows missing gender, age group, color, or size. |
+| `audit_paypal_transaction` | Audit a PayPal activity download CSV offline for gross and fee not adding up to net, duplicate transaction ids, refunds over or matching no original, fee rate outliers, unresolved holds, conversion rate jumps, and repeat chargebacks. |
 | `audit_pipedrive_deal` | Audit a Pipedrive deals CSV export offline: rotting deals, missing close dates, probability and stage contradictions, duplicate deals, mixed currencies, and forecast hygiene. |
 | `audit_quickbooks_invoice` | Audit a QuickBooks Online invoices CSV export offline: duplicate numbers, line items that do not sum to the total, paid invoices with an open balance, overdue aging, missing customers, due dates and terms, voided balances and currency mixing. |
 | `audit_salesforce_lead` | Audit a Salesforce Leads CSV export offline: invalid and mistyped addresses, duplicates by email and phone, missing last name, company, owner, email and phone, converted leads in open statuses, opted-out and do-not-call leads in a working export, never-contacted New leads, stale open leads, and role, disposable and free-mail addresses. |
 | `audit_shopify_customer` | Audit a Shopify customers CSV export offline for duplicate emails, marketing consent contradictions, incomplete default addresses, spend and order count contradictions, and bad data. |
 | `audit_shopify_order` | Audit a Shopify orders CSV export offline for total and line-sum mismatches, refunds over total, paid orders stuck unfulfilled, status and date contradictions, incomplete shipping addresses, suspect duplicate orders, and bad data. |
 | `audit_shopify_product` | Audit a Shopify product CSV export (current or legacy headers) offline, before import, for rows Shopify would skip or reject and silent corruptions it accepts without a word, such as duplicate SKUs and compare-at prices below the price. |
+| `audit_square_payment` | Audit a Square transactions CSV offline for net sales, total collected and net total that do not follow from gross, discounts, tax, tip and fees, duplicate payment ids, refunds matching no sale, fee rate outliers, cash rows carrying fees, and deposit batches that will not match the bank line. |
 | `audit_stripe_payout` | Audit a Stripe payout reconciliation or balance transaction CSV export offline: net mismatches, payout totals, duplicate ids, oversized refunds, unmatched disputes, fee rate outliers, and rows stuck in the balance. |
 | `audit_support_agent` | Audit a support ticket CSV export for agent performance: slow first replies, slow resolutions, reopens, escalations, and CSAT. |
 | `audit_support_csat` | Analyze a CSAT survey CSV export: averages, per-agent scores, and follow-up flags. |
@@ -74,6 +79,7 @@ no data leaves the process except the report your agent asked for.
 | `audit_support_handoff` | Audit a support ticket transfer log CSV for excessive transfers, group bounces, reopens after handoff, transfers before a first reply, and missing handoff notes. |
 | `audit_support_knowledge` | Audit a help center article CSV export for stale articles, zero-view articles, articles with no votes, and articles never updated. |
 | `audit_ticket_tag` | Audit a support ticket CSV export for tag hygiene. |
+| `audit_toggl_timesheet` | Audit a Toggl Track detailed report CSV offline for overlapping and duplicate entries, forgotten timers, missing project, client, description and tags, weekend and outside-hours work, billable entries with no rate or a wrong amount, and weekly totals over capacity. |
 | `audit_truck_detention` | Audit a detention billing CSV export for unbilled, underbilled, and underpaid detention. |
 | `audit_truck_inspection` | Audit a fleet DVIR and pre-trip inspection CSV export for missed inspections, uncertified defects, and inspection problems. |
 | `audit_truck_maintenance` | Audit a fleet maintenance schedule CSV for overdue and missing services. |
@@ -200,7 +206,7 @@ Add to `~/.cursor/mcp.json` (or a project `.cursor/mcp.json`):
 }
 ```
 
-Restart the client after saving. The eighty-seven `audit_*` tools should
+Restart the client after saving. The ninety-three `audit_*` tools should
 appear in its tool list.
 
 ## How it works
@@ -224,10 +230,10 @@ CLI's own message.
 The tools return reports to the caller, so anything that writes to a
 file or changes process exit behavior stays out of the schemas:
 
-- `--out` (all eighty-seven CLIs): writes the report to a file. The report is
+- `--out` (all ninety-three CLIs): writes the report to a file. The report is
   already the tool result, so there is nothing for it to do here.
-- `--json` (all eighty-seven): always on. The server needs the JSON report.
-- `--check` and `--strict` (all eighty-seven): exist to make the CLI exit
+- `--json` (all ninety-three): always on. The server needs the JSON report.
+- `--check` and `--strict` (all ninety-three): exist to make the CLI exit
   nonzero when findings exist. A successful audit is a successful tool
   call here, so they are never passed. (On wp-taxonomy-doctor,
   `--strict` also escalates single-post terms to warnings, so that one
