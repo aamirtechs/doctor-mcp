@@ -2,7 +2,7 @@
 
 mcp-name: io.github.aamirtechs/doctor-mcp
 
-An MCP (Model Context Protocol) server that exposes ninety-three data
+An MCP (Model Context Protocol) server that exposes ninety-seven data
 audit tools to AI agents: carrier safety, insurance, and onboarding,
 broker credit and quick pay, support queues, agents, CSAT, escalations,
 handoffs, and knowledge bases, Zendesk SLAs, organizations, macros,
@@ -14,7 +14,7 @@ ratings, generic CSV profiling, WooCommerce attributes, reviews,
 carts, coupons, customers, inventory, orders, payments, products,
 refunds, shipping, subscriptions, tax, variations, and webhooks,
 Shopify products, orders, and customers, Etsy listings,
-Freshdesk tickets, Gorgias tickets, Intercom Fin conversations, Stripe payouts, IFTA mileage and fuel, Google Ads spend, Klaviyo lists, Mailchimp audiences, HubSpot contacts, Salesforce leads, Pipedrive deals, Jira issues, QuickBooks and Xero invoices, Amazon settlements, PayPal transactions, Square payments, Calendly bookings, Eventbrite attendees, Toggl timesheets, Asana tasks, Google Merchant Center feeds, and WordPress roles,
+Freshdesk tickets, Gorgias tickets, Intercom Fin conversations, Stripe payouts, IFTA mileage and fuel, Google Ads spend, Klaviyo lists, Mailchimp audiences, HubSpot contacts, Salesforce leads, Pipedrive deals, Jira issues, QuickBooks and Xero invoices, Amazon settlements, PayPal transactions, Square payments, Calendly bookings, Eventbrite attendees, Toggl timesheets, Asana tasks, Linear issues, Typeform responses, ClickUp tasks, Trello boards, Google Merchant Center feeds, and WordPress roles,
 plugins, posts, post schedules, comments, forms, media, multisite
 users, redirects, SEO, users, autoloaded options, revisions, themes,
 database tables, login activity, and taxonomies. Each tool takes the
@@ -44,6 +44,7 @@ no data leaves the process except the report your agent asked for.
 | `audit_calendly_booking` | Audit a Calendly invitee CSV export offline for double bookings, missing buffers, cancellations that never rebooked, reschedule loops, invitee timezone no-show risk, blank intake answers, and bookings outside working hours. |
 | `audit_carrier_insurance` | Audit a carrier insurance certificates CSV export against the FMCSA minimums and broker vetting standards: liability below the floor for the operation type, cargo below the broker standard, expired and soon-expiring policies, missing cargo cover, duplicate certificates, and bad data. |
 | `audit_carrier_onboarding` | Audit a carrier onboarding packet CSV export for missing documents, expired or low-limit insurance, inactive FMCSA authority, and duplicate MC numbers. |
+| `audit_clickup_task` | Audit a ClickUp task CSV export offline for overdue, unassigned, stale and very old open tasks, duplicate task ids and names, missing priorities, time overruns, orphaned subtasks, and tag case variants. |
 | `audit_chat_transcript` | Audit a LiveChat or support chat transcript CSV export. |
 | `audit_csv_data` | Profile a CSV file: missing values, types, numeric stats, duplicates, and shape problems. |
 | `audit_dispatch_schedule` | Audit a dispatch schedule CSV export for double-booked drivers and trucks, missed pickup windows, and missing travel gaps. |
@@ -60,6 +61,7 @@ no data leaves the process except the report your agent asked for.
 | `audit_fuel_tax` | Audit a quarterly IFTA fuel tax records CSV export for audit triggers before the return goes in. |
 | `audit_jira_issue` | Audit a Jira issues CSV export for done issues with no resolution, overdue and stale open issues, unassigned high priority work, missing story points, and backlog contradictions. |
 | `audit_klaviyo_list` | Audit a Klaviyo list, segment or profile CSV export offline: invalid and mistyped addresses, duplicates, suppression leakage, missing consent, never-engaged and unengaged profiles, role and disposable addresses, repeated bounces and the active profile bill. |
+| `audit_linear_issue` | Audit a Linear issue CSV export offline for stale, unassigned, unestimated, and overdue open issues, duplicate ids and titles, missing priorities, and status, cycle, and date contradictions. |
 | `audit_livechat_rating` | Audit a LiveChat chat ratings CSV export for overdue bad-rating follow-ups, bad rating clusters, slow first responses with bad ratings, long unrated chats, and good ratings with complaint comments. |
 | `audit_load_board` | Audit a load board CSV export for loads priced below cost per mile, deadhead that pushes the all-in rate below cost, duplicate postings, and stale pickups. |
 | `audit_mailchimp_audience` | Audit a Mailchimp audience CSV export offline for status contradictions, consent proof, engagement rot, tag hygiene, duplicates, and cleanup candidates. |
@@ -80,10 +82,12 @@ no data leaves the process except the report your agent asked for.
 | `audit_support_knowledge` | Audit a help center article CSV export for stale articles, zero-view articles, articles with no votes, and articles never updated. |
 | `audit_ticket_tag` | Audit a support ticket CSV export for tag hygiene. |
 | `audit_toggl_timesheet` | Audit a Toggl Track detailed report CSV offline for overlapping and duplicate entries, forgotten timers, missing project, client, description and tags, weekend and outside-hours work, billable entries with no rate or a wrong amount, and weekly totals over capacity. |
+| `audit_trello_board` | Audit a Trello board CSV export offline for overdue, stale, unowned, and unlabeled open cards, duplicate ids and titles, Done-list checklist contradictions, label case variants, archived cards, and WIP-heavy lists. |
 | `audit_truck_detention` | Audit a detention billing CSV export for unbilled, underbilled, and underpaid detention. |
 | `audit_truck_inspection` | Audit a fleet DVIR and pre-trip inspection CSV export for missed inspections, uncertified defects, and inspection problems. |
 | `audit_truck_maintenance` | Audit a fleet maintenance schedule CSV for overdue and missing services. |
 | `audit_truck_toll` | Audit a toll transactions CSV export for duplicate charges, tolls with no load, tolls above a per-state cap, tolls with no receipt, tolls on out-of- service days, and tolls in states the fleet never operated in. |
+| `audit_typeform_response` | Audit a Typeform responses CSV export offline for duplicate, speeder, partial, and fake responses, email quality problems, hidden field gaps, and score contradictions. |
 | `audit_woo_abandoned_cart` | Audit a WooCommerce abandoned carts CSV export for recoverable value and cart problems. |
 | `audit_woo_coupon` | Audit a WooCommerce coupons CSV export. |
 | `audit_woo_customer` | Audit a WooCommerce customers CSV export for duplicate accounts, zero-order accounts, spam signups, missing billing details, and failed only order histories. |
@@ -206,7 +210,7 @@ Add to `~/.cursor/mcp.json` (or a project `.cursor/mcp.json`):
 }
 ```
 
-Restart the client after saving. The ninety-three `audit_*` tools should
+Restart the client after saving. The ninety-seven `audit_*` tools should
 appear in its tool list.
 
 ## How it works
@@ -230,10 +234,10 @@ CLI's own message.
 The tools return reports to the caller, so anything that writes to a
 file or changes process exit behavior stays out of the schemas:
 
-- `--out` (all ninety-three CLIs): writes the report to a file. The report is
+- `--out` (all ninety-seven CLIs): writes the report to a file. The report is
   already the tool result, so there is nothing for it to do here.
-- `--json` (all ninety-three): always on. The server needs the JSON report.
-- `--check` and `--strict` (all ninety-three): exist to make the CLI exit
+- `--json` (all ninety-seven): always on. The server needs the JSON report.
+- `--check` and `--strict` (all ninety-seven): exist to make the CLI exit
   nonzero when findings exist. A successful audit is a successful tool
   call here, so they are never passed. (On wp-taxonomy-doctor,
   `--strict` also escalates single-post terms to warnings, so that one
@@ -245,7 +249,12 @@ file or changes process exit behavior stays out of the schemas:
   hubspot-contact-doctor, intercom-fin-doctor, jira-issue-doctor,
   mailchimp-audience-doctor, pipedrive-deal-doctor,
   quickbooks-invoice-doctor, salesforce-lead-doctor,
-  xero-invoice-doctor):
+  xero-invoice-doctor, asana-task-doctor,
+  calendly-booking-doctor, eventbrite-attendee-doctor,
+  paypal-transaction-doctor, square-payment-doctor,
+  toggl-timesheet-doctor, clickup-task-doctor,
+  linear-issue-doctor, trello-board-doctor,
+  typeform-response-doctor):
   the output format selector, the same case as `--json`. JSON is
   always on.
 - `--fail-on` (merchant-feed-doctor, shopify-product-doctor,
@@ -256,7 +265,12 @@ file or changes process exit behavior stays out of the schemas:
   hubspot-contact-doctor, intercom-fin-doctor, jira-issue-doctor,
   mailchimp-audience-doctor, pipedrive-deal-doctor,
   quickbooks-invoice-doctor, salesforce-lead-doctor,
-  xero-invoice-doctor): the exit-code severity gate, the same case
+  xero-invoice-doctor, asana-task-doctor,
+  calendly-booking-doctor, eventbrite-attendee-doctor,
+  paypal-transaction-doctor, square-payment-doctor,
+  toggl-timesheet-doctor, clickup-task-doctor,
+  linear-issue-doctor, trello-board-doctor,
+  typeform-response-doctor): the exit-code severity gate, the same case
   as `--check` and `--strict`. These CLIs exit 1 on errors by default,
   so the server always passes `--fail-on never` and a completed audit
   returns its report.

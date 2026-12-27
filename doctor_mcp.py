@@ -17,7 +17,7 @@ import sys
 import tempfile
 
 SERVER_NAME = "doctor-mcp"
-SERVER_VERSION = "1.8.0"
+SERVER_VERSION = "1.9.0"
 SUPPORTED_PROTOCOL_VERSIONS = ("2024-11-05", "2025-03-26")
 DEFAULT_PROTOCOL_VERSION = "2025-03-26"
 
@@ -450,6 +450,24 @@ TOOLS = [
         ],
     },
     {
+        "name": 'audit_clickup_task',
+        "module": 'clickup_task_doctor.py',
+        "description": (
+            'Audit a ClickUp task CSV export offline for overdue, unassigned, stale and very old open tasks, duplicate task ids and names, missing priorities, time spent versus estimate overruns, orphaned subtasks, and tag case variants. Pass the CSV export contents as csv. Returns the full audit report as JSON.'
+        ),
+        "fixed_args": ["--fail-on", "never"],
+        "options": [
+            ('stale_days', '--stale-days', 'value',
+             _int_prop('An open task not updated for at least this many days is stale.', 30)),
+            ('as_of', '--as-of', 'value',
+             dict(_AS_OF_PROP)),
+            ('verbose', '--verbose', 'flag',
+             {'type': 'boolean', 'description': 'Show every finding, not just examples.', 'default': False}),
+            ('max_examples', '--max-examples', 'value',
+             _int_prop('Example findings per check code in text mode.', 5)),
+        ],
+    },
+    {
         "name": 'audit_chat_transcript',
         "module": 'chat_transcript_doctor.py',
         "description": (
@@ -848,6 +866,24 @@ TOOLS = [
              {"type": "boolean", "description": 'Show every finding, not just examples.', "default": False}),
             ('max_examples', '--max-examples', "value",
              _int_prop('Example findings per check code in text mode.', 3)),
+        ],
+    },
+    {
+        "name": 'audit_linear_issue',
+        "module": 'linear_issue_doctor.py',
+        "description": (
+            'Audit a Linear issue CSV export offline for stale, unassigned, unestimated, and overdue open issues, duplicate issue ids and titles, missing priorities, and status, cycle, and date contradictions. Pass the CSV export contents as csv. Returns the full audit report as JSON.'
+        ),
+        "fixed_args": ["--fail-on", "never"],
+        "options": [
+            ('stale_days', '--stale-days', 'value',
+             _int_prop('An open issue not updated for at least this many days is stale.', 30)),
+            ('as_of', '--as-of', 'value',
+             dict(_AS_OF_PROP)),
+            ('verbose', '--verbose', 'flag',
+             {'type': 'boolean', 'description': 'Show every finding, not just examples.', 'default': False}),
+            ('max_examples', '--max-examples', 'value',
+             _int_prop('Example findings per check code in text mode.', 5)),
         ],
     },
     {
@@ -1353,6 +1389,24 @@ TOOLS = [
         ],
     },
     {
+        "name": 'audit_trello_board',
+        "module": 'trello_board_doctor.py',
+        "description": (
+            'Audit a Trello board CSV export offline for overdue, stale, unowned, and unlabeled open cards, duplicate card ids and titles, Done-list cards with incomplete checklists, label case variants, archived cards, and WIP-heavy lists. Pass the CSV export contents as csv. Returns the full audit report as JSON.'
+        ),
+        "fixed_args": ["--fail-on", "never"],
+        "options": [
+            ('stale_days', '--stale-days', 'value',
+             _int_prop('An open card not updated for at least this many days is stale.', 30)),
+            ('as_of', '--as-of', 'value',
+             dict(_AS_OF_PROP)),
+            ('verbose', '--verbose', 'flag',
+             {'type': 'boolean', 'description': 'Show every finding, not just examples.', 'default': False}),
+            ('max_examples', '--max-examples', 'value',
+             _int_prop('Example findings per check code in text mode.', 5)),
+        ],
+    },
+    {
         "name": 'audit_truck_detention',
         "module": 'truck_detention_doctor.py',
         "description": (
@@ -1420,6 +1474,24 @@ TOOLS = [
             ('dup_minutes', '--dup-minutes', "value",
              _int_prop('Time window in minutes inside which the same tag at the same facility counts as a duplicate charge.', 30)),
             ('as_of', '--as-of', "value", dict(_AS_OF_PROP)),
+        ],
+    },
+    {
+        "name": 'audit_typeform_response',
+        "module": 'typeform_response_doctor.py',
+        "description": (
+            'Audit a Typeform responses CSV export offline for duplicate, speeder, partial, and fake responses, invalid, typo, disposable, and role emails, hidden field gaps, and score contradictions. Pass the CSV export contents as csv. Returns the full audit report as JSON.'
+        ),
+        "fixed_args": ["--fail-on", "never"],
+        "options": [
+            ('min_seconds', '--min-seconds', 'value',
+             _int_prop('A response submitted in under this many seconds is a speeder.', 10)),
+            ('as_of', '--as-of', 'value',
+             dict(_AS_OF_PROP)),
+            ('verbose', '--verbose', 'flag',
+             {'type': 'boolean', 'description': 'Show every finding, not just examples.', 'default': False}),
+            ('max_examples', '--max-examples', 'value',
+             _int_prop('Example findings per check code in text mode.', 5)),
         ],
     },
     {

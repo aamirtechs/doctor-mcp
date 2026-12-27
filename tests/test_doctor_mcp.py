@@ -63,6 +63,9 @@ TOOL_SAMPLES = {
     'audit_carrier_onboarding': (
         'carrier_onboarding_doctor.py',
         'carrier-onboarding-doctor/examples/packets.csv'),
+    'audit_clickup_task': (
+        'clickup_task_doctor.py',
+        'clickup-task-doctor/examples/sample.csv'),
     'audit_chat_transcript': (
         'chat_transcript_doctor.py',
         'chat-transcript-doctor/examples/chats.csv'),
@@ -111,6 +114,9 @@ TOOL_SAMPLES = {
     'audit_klaviyo_list': (
         'klaviyo_list_doctor.py',
         'klaviyo-list-doctor/samples/sample.csv'),
+    'audit_linear_issue': (
+        'linear_issue_doctor.py',
+        'linear-issue-doctor/examples/sample.csv'),
     'audit_livechat_rating': (
         'livechat_rating_doctor.py',
         'livechat-rating-doctor/examples/sample.csv'),
@@ -171,6 +177,9 @@ TOOL_SAMPLES = {
     'audit_toggl_timesheet': (
         'toggl_timesheet_doctor.py',
         'toggl-timesheet-doctor/examples/sample.csv'),
+    'audit_trello_board': (
+        'trello_board_doctor.py',
+        'trello-board-doctor/examples/sample.csv'),
     'audit_truck_detention': (
         'truck_detention_doctor.py',
         'truck-detention-doctor/examples/detention.csv'),
@@ -183,6 +192,9 @@ TOOL_SAMPLES = {
     'audit_truck_toll': (
         'truck_toll_doctor.py',
         'truck-toll-doctor/examples/sample.csv'),
+    'audit_typeform_response': (
+        'typeform_response_doctor.py',
+        'typeform-response-doctor/examples/sample.csv'),
     'audit_woo_abandoned_cart': (
         'woo_abandoned_cart_doctor.py',
         'woo-abandoned-cart-doctor/examples/carts.csv'),
@@ -385,7 +397,7 @@ class DoctorMcpTest(unittest.TestCase):
         result = self.init_response["result"]
         self.assertEqual(result["protocolVersion"], "2025-03-26")
         self.assertEqual(result["serverInfo"],
-                         {"name": "doctor-mcp", "version": "1.8.0"})
+                         {"name": "doctor-mcp", "version": "1.9.0"})
         self.assertIn("tools", result["capabilities"])
 
     def test_initialize_echoes_older_supported_version(self):
@@ -429,7 +441,7 @@ class DoctorMcpTest(unittest.TestCase):
         tools = response["result"]["tools"]
         self.assertEqual([t["name"] for t in tools],
                          list(TOOL_SAMPLES.keys()))
-        self.assertEqual(len(tools), 93)
+        self.assertEqual(len(tools), 97)
         for tool in tools:
             schema = tool["inputSchema"]
             self.assertEqual(schema["type"], "object")
@@ -487,7 +499,11 @@ class DoctorMcpTest(unittest.TestCase):
                                      "audit_eventbrite_attendee",
                                      "audit_paypal_transaction",
                                      "audit_square_payment",
-                                     "audit_toggl_timesheet") else ())
+                                     "audit_toggl_timesheet",
+                                     "audit_clickup_task",
+                                     "audit_linear_issue",
+                                     "audit_trello_board",
+                                     "audit_typeform_response") else ())
                 if name == "audit_ifta_fuel":
                     extra = extra + (os.path.join(
                         REPOS, "ifta-fuel-doctor/samples/fuel.csv"),)
@@ -524,7 +540,12 @@ class DoctorMcpTest(unittest.TestCase):
                             "audit_amazon_settlement",
                             "audit_gorgias_ticket",
                             "audit_jira_issue",
-                            "audit_pipedrive_deal"):
+                            "audit_pipedrive_deal",
+                            "audit_calendly_booking",
+                            "audit_clickup_task",
+                            "audit_linear_issue",
+                            "audit_trello_board",
+                            "audit_typeform_response"):
                     # These CLIs stamp their report with the current
                     # time in as_of, which differs between the server
                     # run and the direct run, so compare everything

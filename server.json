@@ -1,6 +1,6 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "description": "93 offline CSV audit tools for support, stores, CRM, accounting, and marketplace data.",
+  "description": "97 offline CSV audit tools for support, stores, CRM, accounting, and marketplace data.",
   "name": "io.github.aamirtechs/doctor-mcp",
   "packages": [
     {
@@ -9,7 +9,7 @@
       "transport": {
         "type": "stdio"
       },
-      "version": "1.8.0"
+      "version": "1.9.0"
     }
   ],
   "repository": {
@@ -17,5 +17,5 @@
     "url": "https://github.com/aamirtechs/doctor-mcp"
   },
   "title": "doctor-mcp",
-  "version": "1.8.0"
+  "version": "1.9.0"
 }

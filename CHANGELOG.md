@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.9.0 - 2026-12-26
+
+- Four new audit tools, for ninety-seven in total, each wrapping a
+  vendored doctor CLI published on GitHub on 2026-12-24 and
+  2026-12-25 and vendored byte-identical from its live repo head
+  (see VENDORED.md): `audit_clickup_task`, `audit_linear_issue`,
+  `audit_trello_board`, and `audit_typeform_response`.
+- Tool options mirror each CLI's flags. File-output, output-format,
+  and exit-code flags (`--out`, `--format`, `--json`, `--check`,
+  `--strict`, `--version`) remain unexposed, as does the `--fail-on`
+  exit-code gate; the server always passes `--fail-on never` to all
+  four CLIs, which exit 1 on errors by default, so a completed audit
+  returns its report.
+- Every previously vendored engine was checked against its live repo
+  head on 2026-12-26 and matched, so no contributor merge needed
+  refreshing in this release.
+- Test suite extended: every new tool is compared against its
+  vendored CLI on its sample file, so all ninety-seven tools are
+  covered.
+
 ## 1.8.0 - 2026-12-23
 
 - Six new audit tools, for ninety-three in total, each wrapping a
